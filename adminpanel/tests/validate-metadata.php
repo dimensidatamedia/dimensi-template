@@ -14,18 +14,18 @@ if ($header === false) {
 }
 
 $checks = [
-    'Bahasa dokumen Indonesia' => '/<html\\s+lang=["\\']id["\\']/i',
-    'Charset UTF-8' => '/<meta\\s+charset=["\\']UTF-8["\\']/i',
-    'Deskripsi Dimensi Data Media' => '/<meta\\s+name=["\\']description["\\'][^>]*Dimensi Data Media/i',
-    'Keywords Dimensi Data Media' => '/<meta\\s+name=["\\']keywords["\\'][^>]*Dimensi Data Media/i',
-    'Author Dimensi Data Media' => '/<meta\\s+name=["\\']author["\\'][^>]*content=["\\']Dimensi Data Media["\\']/i',
-    'Judul halaman bermerek' => '/<title>\\s*Dimensi Data Media \\| Admin Panel\\s*<\\/title>/i',
-    'Open Graph site name' => '/<meta\\s+property=["\\']og:site_name["\\'][^>]*content=["\\']Dimensi Data Media["\\']/i',
+    'Bahasa dokumen Indonesia' => '<html lang="id">',
+    'Charset UTF-8' => '<meta charset="UTF-8">',
+    'Deskripsi Dimensi Data Media' => '<meta name="description" content="Panel administrasi Dimensi Data Media',
+    'Keywords Dimensi Data Media' => '<meta name="keywords" content="Dimensi Data Media',
+    'Author Dimensi Data Media' => '<meta name="author" content="Dimensi Data Media">',
+    'Judul halaman bermerek' => '<title>Dimensi Data Media | Admin Panel</title>',
+    'Open Graph site name' => '<meta property="og:site_name" content="Dimensi Data Media">',
 ];
 
 $failed = false;
-foreach ($checks as $label => $pattern) {
-    if (preg_match($pattern, $header) === 1) {
+foreach ($checks as $label => $expected) {
+    if (str_contains($header, $expected)) {
         echo "PASS: {$label}\n";
     } else {
         fwrite(STDERR, "FAIL: {$label}\n");
