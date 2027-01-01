@@ -1,14 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cuba admin is super flexible, powerful, clean &amp; modern responsive bootstrap 5 admin template with unlimited possibilities.">
-  <meta name="keywords" content="admin template, Cuba admin template, dashboard template, flat admin template, responsive admin template, web app">
-  <meta name="author" content="pixelstrap">
+  <meta name="description" content="Panel administrasi Dimensi Data Media untuk mengelola layanan dan aktivitas platform.">
+  <meta name="keywords" content="Dimensi Data Media, admin panel, dashboard, manajemen platform">
+  <meta name="author" content="Dimensi Data Media">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:site_name" content="Dimensi Data Media">
+  <meta property="og:type" content="website">
   <link rel="icon" href="assets/images/favicon.png" type="image/x-icon">
   <link rel="shortcut icon" href="assets/images/favicon.png" type="image/x-icon">
-  <title><?php echo 'Cuba - Premium Admin Template'; ?></title>
+  <title>Dimensi Data Media | Admin Panel</title>
 <?php include('style.php'); ?>

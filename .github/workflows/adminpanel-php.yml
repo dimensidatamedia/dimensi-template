@@ -1,0 +1,45 @@
+name: Admin Panel PHP Checks
+
+on:
+  push:
+    branches:
+      - main
+      - chore/adminpanel-branding-ci
+    paths:
+      - 'adminpanel/**'
+      - '.github/workflows/adminpanel-php.yml'
+  pull_request:
+    paths:
+      - 'adminpanel/**'
+      - '.github/workflows/adminpanel-php.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-checks:
+    name: PHP ${{ matrix.php-version }} syntax and metadata
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.2', '8.3', '8.4']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
+      - name: Lint all adminpanel PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          find adminpanel -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
+      - name: Validate shared admin panel metadata
+        run: php adminpanel/tests/validate-metadata.php
