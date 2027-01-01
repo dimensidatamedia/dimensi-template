@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find adminpanel -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          find adminpanel -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
 
       - name: Validate shared admin panel metadata
         run: php adminpanel/tests/validate-metadata.php
