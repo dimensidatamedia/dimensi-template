@@ -55,6 +55,15 @@ const { chromium } = require('playwright');
     fs.mkdirSync(outputDir, { recursive: true });
     await page.screenshot({ path: path.join(outputDir, 'dashboard-desktop.png'), fullPage: true });
 
+    const modeToggle = page.locator('.mode').first();
+    if (!(await modeToggle.count())) throw new Error('Dark-mode toggle was not found');
+    await modeToggle.click();
+    const darkModeEnabled = await page.locator('body').evaluate(element => element.classList.contains('dark-only'));
+    if (!darkModeEnabled) throw new Error('Dark-mode toggle did not enable dark mode');
+    await modeToggle.click();
+    const lightModeRestored = await page.locator('body').evaluate(element => element.classList.contains('light'));
+    if (!lightModeRestored) throw new Error('Dark-mode toggle did not restore light mode');
+
     if (badLocalResponses.length) {
       throw new Error('Local asset requests failed: ' + JSON.stringify(badLocalResponses, null, 2));
     }
@@ -66,6 +75,7 @@ const { chromium } = require('playwright');
       result: 'passed',
       url: 'http://127.0.0.1:8080/index.php',
       metadata,
+      interactions: { darkModeEnabled, lightModeRestored },
       localAssetFailures: badLocalResponses,
       knownDemoMissingAssets: knownMissingResponses,
       uncaughtJavaScriptErrors: errors
