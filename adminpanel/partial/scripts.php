@@ -25,6 +25,7 @@
 <script src="assets/js/script.js"></script>
 <script src="assets/js/theme-customizer/customizer.js"></script>
 
+<script src="assets/js/animation/wow/wow.min.js"></script>
 <script>
 	new WOW().init();
 </script>
