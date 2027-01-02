@@ -61,37 +61,37 @@ const smartWizard=read('assets/js/form-wizard/form-wizard-five.js');
 const smartWizardPage=read('assets/js/form-wizard/form-wizard-four.js');
 const smartWizardPug=read('assets/pug/pages/theme/sign-up-wizard.pug');
 check('SmartWizard page initializer loads after plugin','assets/pug/pages/theme/sign-up-wizard.pug',
-  /form_wizard_four\\s*=\\s*true/.test(smartWizardPug)&&
-  /form-wizard-four\\.js/.test(smartWizardPug)&&
-  /assets\\/js\\/form-wizard\\/form-wizard-five\\.js/.test(read('assets/pug/components/footer-files.pug')),
+  /form_wizard_four\s*=\s*true/.test(smartWizardPug)&&
+  smartWizardPug.includes("form-wizard-four.js")&&
+  read('assets/pug/components/footer-files.pug').includes("form-wizard-five.js"),
   'SmartWizard plugin and its page initializer must both load on the sign-up wizard, with the initializer after the plugin.',
   'Expected form_wizard_four flag, plugin conditional include, and page initializer after footer-files.');
 check('SmartWizard completion message is attached to the active action bar','assets/js/form-wizard/form-wizard-five.js',
-  /if \\(!l\\.parent\\(\\)\\.length\\) k\\.append\\(l\\)/.test(smartWizard),
+  /if \(!l\.parent\(\)\.length\) k\.append\(l\)/.test(smartWizard),
   'The SmartWizard completion message must be attached to the active action bar before it is displayed.',
   'Expected showMessage to attach a detached message box to the initialized action bar.');
 check('SmartWizard blocks invalid steps and validates final step','assets/js/form-wizard/form-wizard-four.js',
-  /onLeaveStep\\s*:\\s*function/.test(smartWizardPage)&&
-  /return validateStep\\(\\$currentStep\\)/.test(smartWizardPage)&&
-  /onFinish\\s*:\\s*function/.test(smartWizardPage)&&
-  /if \\(!validateStep\\(\\$currentStep\\)\\) return/.test(smartWizardPage)&&
-  /firstInvalid\\.reportValidity\\(\\)/.test(smartWizardPage),
+  /onLeaveStep\s*:\s*function/.test(smartWizardPage)&&
+  /return validateStep\(\$currentStep\)/.test(smartWizardPage)&&
+  /onFinish\s*:\s*function/.test(smartWizardPage)&&
+  /if \(!validateStep\(\$currentStep\)\) return/.test(smartWizardPage)&&
+  /firstInvalid\.reportValidity\(\)/.test(smartWizardPage),
   'SmartWizard must validate the step being left and validate the final step before showing completion.',
   'Expected onLeaveStep/onFinish callbacks to gate progress using native constraint validation.');
 check('SmartWizard confirms password equality and requires account credentials','assets/js/form-wizard/form-wizard-four.js',
-  /Passwords do not match\\./.test(smartWizardPage)&&
+  /Passwords do not match\./.test(smartWizardPage)&&
   /exampleInputPassword1/.test(smartWizardPage)&&
   /exampleInputcPassword1/.test(smartWizardPage)&&
-  /input#exampleFormControlInput1[^\\n]*type='email'[^\\n]*required/.test(smartWizardPug)&&
-  /input#exampleInputPassword1[^\\n]*required/.test(smartWizardPug)&&
-  /input#exampleInputcPassword1[^\\n]*required/.test(smartWizardPug),
+  /input#exampleFormControlInput1[^\n]*type='email'[^\n]*required/.test(smartWizardPug)&&
+  /input#exampleInputPassword1[^\n]*required/.test(smartWizardPug)&&
+  /input#exampleInputcPassword1[^\n]*required/.test(smartWizardPug),
   'SmartWizard signup credentials should be required and password confirmation must match.',
   'Expected required email/password/confirmation controls and a custom mismatch validity message.');
 check('SmartWizard label targets are unique and correct','assets/pug/pages/theme/sign-up-wizard.pug',
-  /label\\(for='exampleInputcPassword1'\\) Confirm Password/.test(smartWizardPug)&&
-  /label\\(for='wizard-birthday'\\)/.test(smartWizardPug)&&
+  /label\(for='exampleInputcPassword1'\) Confirm Password/.test(smartWizardPug)&&
+  /label\(for='wizard-birthday'\)/.test(smartWizardPug)&&
   /input#wizard-birthday/.test(smartWizardPug)&&
-  /label\\.control-label\\(for='wizard-country'\\)/.test(smartWizardPug)&&
+  /label\.control-label\(for='wizard-country'\)/.test(smartWizardPug)&&
   /input#wizard-country/.test(smartWizardPug),
   'SmartWizard labels should reference the matching unique control IDs.',
   'Expected the confirm-password label to target its own field and the date/country labels to be associated.');
