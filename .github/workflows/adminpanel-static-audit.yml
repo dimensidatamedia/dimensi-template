@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: adminpanel-static-audit-\${{ github.ref }}
+  group: adminpanel-static-audit
   cancel-in-progress: true
 
 jobs:
