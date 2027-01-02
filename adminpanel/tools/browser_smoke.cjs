@@ -134,8 +134,8 @@ const { chromium } = require('playwright');
           event.preventDefault();
           window.wizardSubmitObserved = true;
         });
-      <\\/script>
-      <script src="http://127.0.0.1:8080/assets/js/form-wizard/form-wizard.js"><\\/script>
+      <\/script>
+      <script src="http://127.0.0.1:8080/assets/js/form-wizard/form-wizard.js"><\/script>
       </body></html>`, { waitUntil: 'load', timeout: 15000 });
 
     const wizardValidation = await wizardPage.evaluate(() => {
@@ -186,7 +186,7 @@ const { chromium } = require('playwright');
       result: 'passed',
       url: 'http://127.0.0.1:8080/index.php',
       metadata,
-      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation },
+      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation, wizardValidation },
       localAssetFailures: badLocalResponses,
       knownDemoMissingAssets: knownMissingResponses,
       uncaughtJavaScriptErrors: errors
