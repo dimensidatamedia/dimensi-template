@@ -352,7 +352,9 @@ const { chromium } = require('playwright');
         document.getElementById('dd').getAttribute('aria-invalid') === 'true' &&
         window.wizardThreeSubmitObserved !== true;
       document.getElementById('dd').value = '29';
+      document.getElementById('dd').dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('mm').value = '2';
+      document.getElementById('mm').dispatchEvent(new Event('input', { bubbles: true }));
       document.querySelector('.btn-submit').click();
       return {
         firstStepRequiredBlocked, advancedToEmail, invalidEmailBlocked,
