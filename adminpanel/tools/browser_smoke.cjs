@@ -208,15 +208,15 @@ const { chromium } = require('playwright');
           <button id="wizard-two-finish" type="submit">Finish</button>
         </section>
       </form>
-      <script src="http://127.0.0.1:8080/assets/js/jquery-3.6.0.min.js"></script>
-      <script src="http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-two.js"></script>
-      <script>
-        document.getElementById('wizard-two-form').addEventListener('submit', function(event) {
-          event.preventDefault();
-          window.wizardTwoSubmitObserved = true;
-        });
-      <\\/script>
       </body></html>`, { waitUntil: 'load', timeout: 15000 });
+    await wizardTwoPage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/jquery-3.6.0.min.js' });
+    await wizardTwoPage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-two.js' });
+    await wizardTwoPage.evaluate(() => {
+      document.getElementById('wizard-two-form').addEventListener('submit', function(event) {
+        event.preventDefault();
+        window.wizardTwoSubmitObserved = true;
+      });
+    });
 
     const wizardTwoValidation = await wizardTwoPage.evaluate(() => {
       const stepVisible = id => getComputedStyle(document.getElementById(id)).display !== 'none';
