@@ -392,14 +392,14 @@ function addDraggableMarker(map, behavior){
   }, false);
   map.addEventListener('dragend', function(ev) {
     var target = ev.target;
-    if (target instanceof mapsjs.map.Marker) {
+    if (target instanceof H.map.Marker) {
       behavior.enable();
     }
   }, false);
    map.addEventListener('drag', function(ev) {
     var target = ev.target,
         pointer = ev.currentPointer;
-    if (target instanceof mapsjs.map.Marker) {
+    if (target instanceof H.map.Marker) {
       target.setPosition(map.screenToGeo(pointer.viewportX, pointer.viewportY));
     }
   }, false);
