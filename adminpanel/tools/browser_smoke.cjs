@@ -443,7 +443,7 @@ const { chromium } = require('playwright');
 
       document.getElementById('wizard-email').value = 'invalid-email';
       document.getElementById('wizard-password').value = 'secret';
-      document.getElementById('wizard-confirm').value = 'secret';
+      document.getElementById('wizard-confirm').value = 'different';
       click('Next');
       const invalidEmailBlocked = activeStep() === '#step-2' &&
         document.getElementById('wizard-email').getAttribute('aria-invalid') === 'true';
