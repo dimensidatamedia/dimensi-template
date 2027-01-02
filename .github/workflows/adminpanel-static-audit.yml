@@ -50,6 +50,9 @@ jobs:
       - name: Compile and audit PUG markup
         run: node adminpanel/tools/audit_pug_markup.js
 
+      - name: Audit forms and accessibility
+        run: node adminpanel/tools/audit_form_accessibility.js
+
       - name: Upload audit reports
         uses: actions/upload-artifact@v4
         with:
@@ -57,5 +60,6 @@ jobs:
           path: |
             adminpanel-audit-report.md
             adminpanel-markup-audit-report.md
+            adminpanel-form-accessibility-report.md
           if-no-files-found: error
           retention-days: 30
