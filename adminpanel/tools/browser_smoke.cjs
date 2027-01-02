@@ -273,6 +273,107 @@ const { chromium } = require('playwright');
     }
     await wizardTwoPage.close();
 
+    // Regression: Form Wizard 3 validates email, matching passwords,
+    // bounded numeric date fields, and real calendar dates.
+    const wizardThreePage = await browser.newPage();
+    const wizardThreeErrors = [];
+    wizardThreePage.on('pageerror', error => wizardThreeErrors.push(error.stack || error.message));
+    await wizardThreePage.setContent(`
+      <!doctype html><html><body>
+      <form class="f1" method="post">
+        <div class="f1-steps">
+          <div class="f1-progress-line" data-now-value="0" data-number-of-steps="3"></div>
+          <div class="f1-step active"></div><div class="f1-step"></div><div class="f1-step"></div>
+        </div>
+        <fieldset>
+          <input id="f1-first-name" required>
+          <input id="f1-last-name" required>
+          <button class="btn-next" type="button">Next</button>
+        </fieldset>
+        <fieldset>
+          <input id="f1-email" type="email" required>
+          <input id="f1-password" type="password" required>
+          <input id="f1-repeat-password" type="password" required>
+          <button class="btn-previous" type="button">Previous</button>
+          <button class="btn-next" type="button">Next</button>
+        </fieldset>
+        <fieldset>
+          <input id="dd" type="number" min="1" max="31" step="1" required>
+          <input id="mm" type="number" min="1" max="12" step="1" required>
+          <input id="yyyy" type="number" min="1" max="9999" step="1" required>
+          <button class="btn-previous" type="button">Previous</button>
+          <button class="btn-submit" type="submit">Submit</button>
+        </fieldset>
+      </form>
+      </body></html>`, { waitUntil: 'load', timeout: 15000 });
+    await wizardThreePage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/jquery-3.6.0.min.js' });
+    await wizardThreePage.evaluate(() => {
+      // Make the test deterministic while retaining the real wizard callbacks.
+      jQuery.fn.fadeOut = function (duration, callback) {
+        this.hide();
+        if (typeof callback === 'function') callback.call(this[0]);
+        return this;
+      };
+      jQuery.fn.fadeIn = function () { this.show(); return this; };
+      document.querySelector('form.f1').addEventListener('submit', function (event) {
+        event.preventDefault();
+        window.wizardThreeSubmitObserved = true;
+      });
+    });
+    await wizardThreePage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-three.js' });
+    const wizardThreeValidation = await wizardThreePage.evaluate(() => {
+      const form = document.querySelector('form.f1');
+      const visibleStep = index => getComputedStyle(form.querySelectorAll('fieldset')[index]).display !== 'none';
+      document.querySelector('.btn-next').click();
+      const firstStepRequiredBlocked = visibleStep(0) &&
+        document.getElementById('f1-first-name').getAttribute('aria-invalid') === 'true';
+      document.getElementById('f1-first-name').value = 'Ada';
+      document.getElementById('f1-last-name').value = 'Lovelace';
+      document.querySelectorAll('.btn-next')[0].click();
+      const advancedToEmail = visibleStep(1);
+      document.getElementById('f1-email').value = 'invalid-email';
+      document.getElementById('f1-password').value = 'secret';
+      document.getElementById('f1-repeat-password').value = 'different';
+      document.querySelectorAll('.btn-next')[1].click();
+      const invalidEmailBlocked = visibleStep(1) &&
+        document.getElementById('f1-email').getAttribute('aria-invalid') === 'true';
+      document.getElementById('f1-email').value = 'ada@example.com';
+      document.querySelectorAll('.btn-next')[1].click();
+      const passwordMismatchBlocked = visibleStep(1) &&
+        document.getElementById('f1-repeat-password').getAttribute('aria-invalid') === 'true';
+      document.getElementById('f1-repeat-password').value = 'secret';
+      document.querySelectorAll('.btn-next')[1].click();
+      const advancedToBirthDate = visibleStep(2);
+      document.getElementById('dd').value = '31';
+      document.getElementById('mm').value = '2';
+      document.getElementById('yyyy').value = '2000';
+      document.querySelector('.btn-submit').click();
+      const impossibleDateBlocked = visibleStep(2) &&
+        document.getElementById('dd').getAttribute('aria-invalid') === 'true' &&
+        window.wizardThreeSubmitObserved !== true;
+      document.getElementById('dd').value = '29';
+      document.getElementById('mm').value = '2';
+      document.querySelector('.btn-submit').click();
+      return {
+        firstStepRequiredBlocked, advancedToEmail, invalidEmailBlocked,
+        passwordMismatchBlocked, advancedToBirthDate, impossibleDateBlocked,
+        validLeapDateSubmitted: window.wizardThreeSubmitObserved === true
+      };
+    });
+    if (wizardThreeErrors.length) {
+      throw new Error('Form Wizard 3 browser regression raised errors:\\n' + wizardThreeErrors.join('\\n\\n'));
+    }
+    if (!wizardThreeValidation.firstStepRequiredBlocked ||
+        !wizardThreeValidation.advancedToEmail ||
+        !wizardThreeValidation.invalidEmailBlocked ||
+        !wizardThreeValidation.passwordMismatchBlocked ||
+        !wizardThreeValidation.advancedToBirthDate ||
+        !wizardThreeValidation.impossibleDateBlocked ||
+        !wizardThreeValidation.validLeapDateSubmitted) {
+      throw new Error('Form Wizard 3 validation regression failed: ' + JSON.stringify(wizardThreeValidation));
+    }
+    await wizardThreePage.close();
+
     if (badLocalResponses.length) {
       throw new Error('Local asset requests failed: ' + JSON.stringify(badLocalResponses, null, 2));
     }
