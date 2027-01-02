@@ -65,6 +65,9 @@ jobs:
       - name: Audit page-aware JavaScript dependencies and load order
         run: node adminpanel/tools/audit_script_dependencies.js
 
+      - name: Audit vendor conflicts and library integration
+        run: node adminpanel/tools/audit_vendor_conflicts.js
+
       - name: Upload audit reports
         uses: actions/upload-artifact@v4
         with:
@@ -77,5 +80,6 @@ jobs:
             adminpanel-js-handler-audit-report.md
             adminpanel-dom-selector-audit-report.md
             adminpanel-script-dependency-audit-report.md
+            adminpanel-vendor-conflict-audit-report.md
           if-no-files-found: error
           retention-days: 30
