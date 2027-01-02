@@ -71,6 +71,9 @@ jobs:
       - name: Audit DataTables initialization and AJAX fixtures
         run: node adminpanel/tools/audit_datatable_init.js
 
+      - name: Validate DataTables audit script syntax
+        run: node --check adminpanel/tools/audit_datatable_full_pages.js
+
       - name: Audit DataTables across all example pages
         run: node adminpanel/tools/audit_datatable_full_pages.js
 
