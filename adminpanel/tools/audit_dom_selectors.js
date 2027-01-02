@@ -10,9 +10,17 @@ function add(map,key,file,detail){if(!map.has(key))map.set(key,[]);map.get(key).
 for(const f of pugs){
  const s=read(f);let m;
  const idRe=/\bid\s*=\s*(['"])([^'"\n]+)\1/g;
- while((m=idRe.exec(s))){const val=m[2].trim();if(!/[#{}]/.test(val))add(pugIds,val,f,'literal PUG id');}
+ while((m=idRe.exec(s))){const val=m[2].trim();if(!/[#{}]/.test(val))add(pugIds,val,f,'literal PUG id attribute');}
  const classRe=/\bclass\s*=\s*(['"])([^'"\n]+)\1/g;
- while((m=classRe.exec(s))){for(const c of m[2].split(/\s+/)){if(c&&!/[#{}]/.test(c))add(pugClasses,c,f,'literal PUG class');}}
+ while((m=classRe.exec(s))){for(const c of m[2].split(/\s+/)){if(c&&!/[#{}]/.test(c))add(pugClasses,c,f,'literal PUG class attribute');}}
+ // Recognize PUG shorthand such as #pageWrapper.page-wrapper and .card-body.
+ for(const line of s.split(/\r?\n/)){
+  if(/^\s*(?:\/\/|\||-|doctype|include|extends|block|mixin|each|if|else|unless|case|when|default)\b/.test(line))continue;
+  const tag=line.match(/^\s*(?:[A-Za-z][\w:-]*)?((?:[.#][A-Za-z_][\w-]*)+)/);
+  if(!tag)continue;
+  const tokenRe=/([.#])([A-Za-z_][\w-]*)/g;let token;
+  while((token=tokenRe.exec(tag[1]))){if(token[1]==='#')add(pugIds,token[2],f,'PUG shorthand ID');else add(pugClasses,token[2],f,'PUG shorthand class');}
+ }
 }
 const patterns=[
  {re:/\$\(\s*(['"])(#[A-Za-z_][\w:-]*)\1\s*\)/g,type:'id',prefix:'#'},
