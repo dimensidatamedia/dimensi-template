@@ -7,6 +7,7 @@
                 allNextBtn = $('.nextBtn');
 
             allWells.hide();
+            navListItems.not(':first').addClass('disabled');
 
             navListItems.on('click', function(e) {
                 e.preventDefault();
