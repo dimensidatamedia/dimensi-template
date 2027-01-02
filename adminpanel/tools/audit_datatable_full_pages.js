@@ -87,7 +87,9 @@ for(const page of pages){
 const tableShapeFindings=[];
 for(const table of tableShapeChecks){
  const bodyWidths=table.body.map(row=>row.width);
- const expected=bodyWidths.length?Math.max(...bodyWidths):Math.max(...[...table.header,...table.footer].map(row=>row.width));
+ const widthCounts=new Map();
+ for(const width of bodyWidths)widthCounts.set(width,(widthCounts.get(width)||0)+1);
+ const expected=bodyWidths.length?[...widthCounts].sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0]:Math.max(...[...table.header,...table.footer].map(row=>row.width));
  const mismatches=[];
  let carried=[];
  for(const row of table.header){
