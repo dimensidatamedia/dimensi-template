@@ -37,14 +37,26 @@ check('Wizard 2 prevents skipping unvalidated future steps','assets/js/form-wiza
   'Expected future navigation links to be disabled initially and the next link unlocked after valid input.');
 const wizard3=read('assets/js/form-wizard/form-wizard-three.js');
 const wizard3Pug=read('assets/pug/pages/theme/form-wizard-three.pug');
-if(/input\[type=["']text["']\],\s*input\[type=["']password["']\],\s*textarea/.test(wizard3)&&/input#dd\.form-control\(type='number'/.test(wizard3Pug))
-finding('MEDIUM','assets/js/form-wizard/form-wizard-three.js',
-  'Custom validation scans text/password/textarea only, but the last wizard step contains required number fields (day/month/year). Those number controls are omitted by the custom validator. Native browser validation may still block final form submission.',
-  'PUG has required number inputs #dd/#mm/#yyyy; JS selectors omit input[type=number].');
-if(!/repeat-password/.test(wizard3)&&/f1-repeat-password/.test(wizard3Pug))
-finding('MEDIUM','assets/js/form-wizard/form-wizard-three.js',
-  'No password-confirmation equality check was found for #f1-repeat-password.',
-  'PUG defines password and repeat-password fields; custom script checks only non-empty values.');
+check('Wizard 3 validates every native control in each step','assets/js/form-wizard/form-wizard-three.js',
+  /find\(["']input, select, textarea["']\)/.test(wizard3)&&/control\.checkValidity\(\)/.test(wizard3)&&/firstInvalid\.reportValidity\(\)/.test(wizard3),
+  'Wizard 3 should validate all native form controls, including numeric date fields, before advancing.',
+  'Expected input/select/textarea enumeration, checkValidity(), and reportValidity().');
+check('Wizard 3 checks password confirmation equality','assets/js/form-wizard/form-wizard-three.js',
+  /f1-repeat-password/.test(wizard3)&&/setCustomValidity\(["']Passwords do not match\./.test(wizard3),
+  'Password confirmation must match the password before advancing or submitting.',
+  'Expected a custom validity error when #f1-repeat-password differs from #f1-password.');
+check('Wizard 3 validates email and date ranges','assets/pug/pages/theme/form-wizard-three.pug',
+  /input#f1-email[^\n]*type='email'[^\n]*required/.test(wizard3Pug)&&
+  /input#dd[^\n]*min='1'[^\n]*max='31'/.test(wizard3Pug)&&
+  /input#mm[^\n]*min='1'[^\n]*max='12'/.test(wizard3Pug)&&
+  /input#yyyy[^\n]*min='1'[^\n]*max='9999'/.test(wizard3Pug)&&
+  /setCustomValidity\(validDate \? "" : "Enter a valid calendar date\."\)/.test(wizard3),
+  'Wizard 3 should use native email validation, bounded integer date fields, and reject impossible calendar dates.',
+  'Expected type=email, numeric day/month/year bounds, and calendar-date validation.');
+check('Wizard 3 guards optional navbar/backstretch integration','assets/js/form-wizard/form-wizard-three.js',
+  /typeof \$\.backstretch === ["']function["']/.test(wizard3),
+  'Navbar collapse callbacks must not call an unavailable Backstretch plugin.',
+  'Expected a function guard before $.backstretch("resize").');
 for(const page of ['login-bs-validation.pug','login-bs-tt-validation.pug']){
  const file='assets/pug/pages/theme/'+page,s=read(file);
  if(/getElementsByClassName\(['"]needs-validation['"]\)/.test(s)&&/form\.theme-form/.test(s)&&!/form\.needs-validation/.test(s))
