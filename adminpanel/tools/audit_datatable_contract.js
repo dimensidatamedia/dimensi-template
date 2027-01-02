@@ -74,7 +74,7 @@ for (const item of selectorChecks) out.push('- #' + item.id + ': ' + (item.prese
 out.push('', '## Interpretation and limits', '');
 out.push('- Hiding a column with columnDefs.visible=false does not remove that column from the DataTables data contract.');
 out.push('- The PHP examples use six database fields, but they are not executable as checked in if their required SSP helper is absent or SQL connection values are blank.');
-out.push('- This report does not change application markup, JavaScript, PHP, CSS, or vendor assets.');
+out.push('- This report audits source contracts; it does not test browser rendering or a live database connection.');
 const report = out.join('\n') + '\n';
 fs.writeFileSync('adminpanel-datatable-contract-audit-report.md', report, 'utf8');
 console.log(report);
