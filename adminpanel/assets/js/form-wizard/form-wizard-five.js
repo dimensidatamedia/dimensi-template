@@ -160,6 +160,7 @@
             }
 
             function E(b) {
+                if (!l.parent().length) k.append(l);
                 a(".content", l).html(b);
                 l.show()
             }
