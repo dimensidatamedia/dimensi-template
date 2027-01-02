@@ -71,6 +71,11 @@ const { chromium } = require('playwright');
     formBuilderPage.on('pageerror', error => formBuilderErrors.push(error.stack || error.message));
     await formBuilderPage.setContent(`
       <!doctype html><html><head><title>Form Builder jQuery isolation test</title></head><body>
+      <ul id="formtabs"></ul>
+      <form id="components" class="form-horizontal"><fieldset><div class="tab-content"></div></fieldset></form>
+      <div id="build"></div>
+      <form id="target" class="form-horizontal"></form>
+      <textarea id="render"></textarea>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"><\/script>
       <script src="http://127.0.0.1:8080/assets/js/form-builder/form-builder-1/require.js"><\/script>
       <script src="http://127.0.0.1:8080/assets/js/form-builder/form-builder-1/main-built.js"><\/script>
