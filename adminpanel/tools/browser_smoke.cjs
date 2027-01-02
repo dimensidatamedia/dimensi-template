@@ -459,9 +459,10 @@ const { chromium } = require('playwright');
       const advancedToFinal = activeStep() === '#step-4';
 
       click('Finish');
+      const messageBeforeValidFinish = document.querySelector('#wizard .msg-box');
       const finalRequiredBlocked = activeStep() === '#step-4' &&
         document.getElementById('wizard-country').getAttribute('aria-invalid') === 'true' &&
-        !document.querySelector('#wizard .msg-box').textContent.includes('Congratulation');
+        (!messageBeforeValidFinish || !messageBeforeValidFinish.textContent.includes('Congratulation'));
       document.getElementById('wizard-country').value = 'Indonesia';
       document.getElementById('wizard-state').value = 'DI Yogyakarta';
       document.getElementById('wizard-city').value = 'Yogyakarta';
