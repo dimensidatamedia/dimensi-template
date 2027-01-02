@@ -17,7 +17,7 @@ const scriptFiles=[
 const pages=pageFiles.map(file=>({file,source:read(file)}));
 const scripts=scriptFiles.map(file=>({file,source:read(file)}));
 const idsOf=source=>new Set([...source.matchAll(/(?:^|\s)[\w.-]*#([A-Za-z][\w:-]*)/gm)].map(m=>m[1]));
-const initOf=source=>[...source.matchAll(/\$\(['"]#([^'"]+)['"]\)\.(?:DataTable|dataTable)\s*\(\s*\)/g)].filter(m=>!/^\s*\.(?:search|column|row|rows|cell|order|page|draw|ajax|buttons|clear|destroy|state|columns|data|settings|on|off|select|deselect|keys|responsive|fixedHeader|scroller)\b/.test(source.slice(m.index+m[0].length))).map(m=>m[1]);
+const initOf=source=>[...source.matchAll(/\$\(['"]#([^'"]+)['"]\)\.(?:DataTable|dataTable)\s*\(/g)].filter(m=>{const tail=source.slice(m.index+m[0].length);if(!/^\s*\)/.test(tail))return true;const after=tail.replace(/^\s*\)/,'');return !/^\s*\.(?:search|column|row|rows|cell|order|page|draw|ajax|buttons|clear|destroy|state|columns|data|settings|on|off|select|deselect|keys|responsive|fixedHeader|scroller)\b/.test(after);}).map(m=>m[1]);
 const pageIds=pages.map(p=>({file:p.file,ids:idsOf(p.source)}));
 const allPageIds=new Set(pageIds.flatMap(p=>[...p.ids]));
 const allInits=scripts.flatMap(s=>initOf(s.source).map(id=>({id,script:s.file})));
