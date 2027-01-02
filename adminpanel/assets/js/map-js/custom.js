@@ -68,7 +68,7 @@ function switchMapType(map, platform){
     'maptile',
     'terrain.day',
     pixelRatio === 1 ? 256 : 512,
-    'png8',
+    'jpg',
     {ppi: pixelRatio === 1 ? undefined : 320}
   );
   map.setBaseLayer(terrainMap);
