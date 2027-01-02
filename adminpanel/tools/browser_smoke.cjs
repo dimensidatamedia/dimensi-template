@@ -319,8 +319,8 @@ const { chromium } = require('playwright');
     await wizardThreePage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-three.js' });
     await wizardThreePage.evaluate(() => {
       document.querySelector('form.f1').addEventListener('submit', function (event) {
-        event.preventDefault();
         window.wizardThreeSubmitObserved = !event.defaultPrevented;
+        event.preventDefault();
       });
     });
     const wizardThreeValidation = await wizardThreePage.evaluate(() => {
