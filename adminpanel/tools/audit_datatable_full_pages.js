@@ -17,7 +17,7 @@ const scriptFiles=[
 const pages=pageFiles.map(file=>({file,source:read(file)}));
 const scripts=scriptFiles.map(file=>({file,source:read(file)}));
 const idsOf=source=>new Set([...source.matchAll(/(?:^|\s)[\w.-]*#([A-Za-z][\w:-]*)/gm)].map(m=>m[1]));
-const initOf=source=>[...source.matchAll(/\$\(['"]#([^'"]+)['"]\)\.(?:DataTable|dataTable)\s*\(/g)].map(m=>m[1]);
+const initOf=source=>[...source.matchAll(/\$\(['"]#([^'"]+)['"]\)\.(?:DataTable|dataTable)\s*\(\s*\)/g)].filter(m=>!/^\s*\.(?:search|column|row|rows|cell|order|page|draw|ajax|buttons|clear|destroy|state|columns|data|settings|on|off|select|deselect|keys|responsive|fixedHeader|scroller)\b/.test(source.slice(m.index+m[0].length))).map(m=>m[1]);
 const pageIds=pages.map(p=>({file:p.file,ids:idsOf(p.source)}));
 const allPageIds=new Set(pageIds.flatMap(p=>[...p.ids]));
 const allInits=scripts.flatMap(s=>initOf(s.source).map(id=>({id,script:s.file})));
@@ -32,12 +32,14 @@ for(const item of allInits)initCounts.set(item.id,(initCounts.get(item.id)||0)+1
 const repeated=[...initCounts].filter(([,count])=>count>1).map(([id,count])=>({id,count,usedOnPages:pageIds.filter(p=>p.ids.has(id)).map(p=>p.file)}));
 const ajax=[];
 for(const s of scripts){
- for(const m of s.source.matchAll(/(?:ajax|url)\s*:\s*["']([^"']+\.(?:txt|php|json))["']/g)){
+ for(const m of s.source.matchAll(/["']?(?:ajax|url)["']?\s*:\s*["']([^"']+\.(?:txt|php|json))["']/g)){
   const url=m[1];
   const resolved=path.normalize(url.replace(/^(\.\.\/)+/,'')).replace(/^\/+/, '');
   ajax.push({script:s.file,url,resolved,exists:fs.existsSync(path.join(root,resolved))});
  }
 }
+const jsonFixtures=['assets/ajax/arrays.txt','assets/ajax/object.txt','assets/ajax/object_nested.txt','assets/ajax/orthogonal.txt','assets/json/server-side.json','assets/json/datatable-extension/data.txt'];
+const jsonChecks=jsonFixtures.map(file=>{try{const value=JSON.parse(read(file));const rows=Array.isArray(value.data)?value.data:Array.isArray(value.aaData)?value.aaData:null;return {file,valid:true,rows:rows?rows.length:null,keys:Object.keys(value)};}catch(error){return {file,valid:false,error:error.message};}});
 const endpointFiles=['assets/ajax/server-processing.php','assets/ajax/post.php'];
 const endpointChecks=endpointFiles.map(file=>{
  const source=read(file);
@@ -67,6 +69,9 @@ out.push('');
 out.push('## AJAX URL checks','');
 for(const item of ajax)out.push('- '+item.script+' -> '+item.url+': '+(item.exists?'file exists ('+item.resolved+')':'MISSING ('+item.resolved+')'));
 out.push('');
+out.push('## JSON fixture validation','');
+for(const item of jsonChecks)out.push('- '+item.file+': '+(item.valid?'valid JSON; '+(item.rows===null?'no top-level data/aaData row array':item.rows+' data rows'):'INVALID JSON ('+item.error+')'));
+out.push('');
 out.push('## PHP server-side endpoint readiness','');
 for(const item of endpointChecks){
  out.push('- '+item.file+': requires '+(item.required||'not detected')+'; required file '+(item.requiredExists?'exists':'MISSING')+'; SQL connection fields '+(item.sqlFieldsEmpty?'are all blank':'are not all blank')+'.');
@@ -74,6 +79,7 @@ for(const item of endpointChecks){
 out.push('');
 out.push('## Findings and limits','');
 out.push('- The core and extension scripts are shared page bundles: selector IDs absent from a given page are not automatically failures. Selectors absent from all four audited pages are candidates for stale/demo code, not proof of a runtime error.');
+out.push('- Initializer counting excludes chained DataTables API accessors such as `.search()` and `.column()` so those calls are not misreported as duplicate initialization.');
 out.push('- Repeated calls are counted by selector across scripts; API access calls such as DataTable().search() are not counted as initializer calls.');
 out.push('- The PHP server-side examples are not production-ready if the helper file is absent or SQL credentials are blank. No database request was executed.');
 out.push('- Static source analysis only. No browser rendering, interaction, HTTP request, database connection, or DataTables runtime test was performed.');
