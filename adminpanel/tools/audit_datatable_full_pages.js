@@ -47,7 +47,7 @@ const endpointChecks=endpointFiles.map(file=>{
  const sql=source.match(/'user'\s*=>\s*'([^']*)'[\s\S]*?'pass'\s*=>\s*'([^']*)'[\s\S]*?'db'\s*=>\s*'([^']*)'[\s\S]*?'host'\s*=>\s*'([^']*)'/);
  return {file,required,requiredExists:!!required&&fs.existsSync(path.join(root,'assets/ajax',required)),sqlFieldsEmpty:!!sql&&sql.slice(1).every(v=>v==='')};
 });
-// Static PUG table-shape audit: count direct th/td children for each row.
+// Static PUG table-shape audit: compare effective column widths, including colspan.
 const tableShapeChecks=[];
 for(const page of pages){
  const lines=page.source.split(/\r?\n/);
@@ -60,27 +60,29 @@ for(const page of pages){
   for(let j=i+1;j<lines.length;j++){
    const current=lines[j];
    if(current.trim() && (current.match(/^\s*/)||[''])[0].length<=indent)break;
-   const currentIndent=(current.match(/^\s*/)||[''])[0].length;
    const sectionMatch=current.match(/^\s*(thead|tbody|tfoot)(?:\s|$)/);
    if(sectionMatch){section=sectionMatch[1]==='thead'?'header':sectionMatch[1]==='tfoot'?'footer':'body';continue;}
    if(!/^\s*tr(?:\s|$)/.test(current))continue;
-   const rowIndent=currentIndent;let cells=0;
+   const rowIndent=(current.match(/^\s*/)||[''])[0].length;
+   const cellLines=[];
    for(let k=j+1;k<lines.length;k++){
-    const cellLine=lines[k];
-    if(cellLine.trim() && (cellLine.match(/^\s*/)||[''])[0].length<=rowIndent)break;
-    const cellIndent=(cellLine.match(/^\s*/)||[''])[0].length;
-    if(cellIndent===rowIndent+2 && /^\s*(?:th|td)(?:\s|$)/.test(cellLine))cells++;
+    const candidate=lines[k];
+    if(candidate.trim() && (candidate.match(/^\s*/)||[''])[0].length<=rowIndent)break;
+    if(/^\s*(?:th|td)(?:\s|\(|$)/.test(candidate))cellLines.push(candidate);
    }
-   table[section].push({line:j+1,cells});
+   const directIndent=cellLines.length?Math.min(...cellLines.map(x=>(x.match(/^\s*/)||[''])[0].length)):null;
+   const cells=cellLines.filter(x=>(x.match(/^\s*/)||[''])[0].length===directIndent);
+   const width=cells.reduce((sum,cell)=>{const span=cell.match(/\bcolspan\s*=\s*['"]?(\d+)/i);return sum+(span?Number(span[1]):1);},0);
+   table[section].push({line:j+1,width});
   }
   if(table.header.length||table.body.length||table.footer.length)tableShapeChecks.push(table);
  }
 }
 const tableShapeFindings=[];
 for(const table of tableShapeChecks){
- const expected=table.header[0]?.cells ?? table.footer[0]?.cells ?? table.body[0]?.cells;
- const mismatches=[];
- for(const section of ['header','body','footer'])for(const row of table[section])if(row.cells!==expected)mismatches.push(section+' row at line '+row.line+' has '+row.cells+' cells; expected '+expected);
+ const rows=[...table.header,...table.body,...table.footer];
+ const expected=table.header.length?Math.max(...table.header.map(x=>x.width)):Math.max(...rows.map(x=>x.width));
+ const mismatches=rows.filter(row=>row.width!==expected).map(row=>'row at line '+row.line+' has '+row.width+' effective columns; expected '+expected);
  if(mismatches.length)tableShapeFindings.push({file:table.file,line:table.line,expected,mismatches});
 }
 const out=[];
@@ -119,6 +121,11 @@ out.push('## PUG table row-width consistency','');
 out.push('- Tables inspected: '+tableShapeChecks.length);
 out.push('- Tables with row-width differences: '+tableShapeFindings.length);
 for(const item of tableShapeFindings)out.push('- '+item.file+':'+item.line+' (expected '+item.expected+' cells): '+item.mismatches.join('; '));
+out.push('');
+out.push('## PUG table row-width consistency','');
+out.push('- Tables inspected: '+tableShapeChecks.length);
+out.push('- Tables with row-width differences: '+tableShapeFindings.length);
+for(const item of tableShapeFindings)out.push('- '+item.file+':'+item.line+' (expected '+item.expected+' effective columns): '+item.mismatches.join('; '));
 out.push('');
 out.push('## PHP server-side endpoint readiness','');
 for(const item of endpointChecks){
