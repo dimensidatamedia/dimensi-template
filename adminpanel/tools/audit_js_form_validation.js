@@ -22,13 +22,19 @@ check('Wizard 1 validates native constraints and preserves submit events','asset
   'Wizard 1 should validate all native form controls at each step and use requestSubmit() at completion.',
   'Expected input/select/textarea checkValidity() and requestSubmit(), with reportValidity() in the legacy fallback.');
 const wizard2=read('assets/js/form-wizard/form-wizard-two.js');
-if(/input\[type=['"]text['"]\],\s*input\[type=['"]url['"]\]/.test(wizard2))
-finding('HIGH','assets/js/form-wizard/form-wizard-two.js',
-  'Intermediate-step validation only collects text and URL inputs. Required password and date fields are not checked before moving to the next step; email-typed fields are also excluded.',
-  'curInputs selector is input[type=text],input[type=url].');
 const wizard2Pug=read('assets/pug/pages/theme/form-wizard-two.pug');
-if(/type='password'[^\\n]*required/.test(wizard2Pug)&&/type='date'[^\\n]*required/.test(wizard2Pug))
-checks.push({name:'Wizard 2 required password/date controls exist',file:'assets/pug/pages/theme/form-wizard-two.pug',result:'CONFIRMED'});
+check('Wizard 2 validates all native controls before advancing','assets/js/form-wizard/form-wizard-two.js',
+  /curStep\.find\(['"]input, select, textarea['"]\)/.test(wizard2)&&/control\.checkValidity\(\)/.test(wizard2)&&/firstInvalid\.reportValidity\(\)/.test(wizard2),
+  'Wizard 2 must validate every input/select/textarea in the current step, including password, email and date controls.',
+  'Expected current-step native checkValidity() and reportValidity() on the first invalid control.');
+check('Wizard 2 email field uses native email validation','assets/pug/pages/theme/form-wizard-two.pug',
+  /type='email'[^\\n]*required/.test(wizard2Pug),
+  'The email field should use type=email so browser validation checks its format.',
+  'Expected a required email input rather than a generic text input.');
+check('Wizard 2 prevents skipping unvalidated future steps','assets/js/form-wizard/form-wizard-two.js',
+  /navListItems\.not\(['"]:first['"]\)\.addClass\(['"]disabled['"]\)/.test(wizard2)&&/nextStepWizard\.removeClass\(['"]disabled['"]\)/.test(wizard2),
+  'Future steps should start disabled and only unlock after the current step validates.',
+  'Expected future navigation links to be disabled initially and the next link unlocked after valid input.');
 const wizard3=read('assets/js/form-wizard/form-wizard-three.js');
 const wizard3Pug=read('assets/pug/pages/theme/form-wizard-three.pug');
 if(/input\[type=["']text["']\],\s*input\[type=["']password["']\],\s*textarea/.test(wizard3)&&/input#dd\.form-control\(type='number'/.test(wizard3Pug))
