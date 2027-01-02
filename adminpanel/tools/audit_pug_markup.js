@@ -34,8 +34,9 @@ for (const file of files) {
   if (isPage && !/^\s*doctype\s+html\b/im.test(source)) add('pageMissingDoctype', file, {});
   if (isPage && /\bhtml\s*(?:\(|$)/m.test(source) && !/\bhtml\s*\([^\n)]*\blang\s*=/m.test(source)) add('pageMissingHtmlLang', file, {});
   const ids = [];
-  for (const match of source.matchAll(/^\s*(?:[A-Za-z][\w:-]*)?(?:\.[\w-]+)*#([A-Za-z][\w:-]*)/gm)) ids.push(match[1]);
-  for (const match of source.matchAll(/\bid\s*=\s*['"]([^'"]+)['"]/gi)) ids.push(match[1]);
+  const markupSource = source.split(/\r?\n/).filter(line => !/^\s*(?:\||\/\/)/.test(line)).join('\n');
+  for (const match of markupSource.matchAll(/^\s*(?:[A-Za-z][\w:-]*)?(?:\.[\w-]+)*#([A-Za-z][\w:-]*)/gm)) ids.push(match[1]);
+  for (const match of markupSource.matchAll(/\bid\s*=\s*['"]([^'"]+)['"]/gi)) ids.push(match[1]);
   const idCounts = new Map();
   for (const id of ids) idCounts.set(id, (idCounts.get(id) || 0) + 1);
   const duplicates = [...idCounts.entries()].filter(([, count]) => count > 1).map(([id, count]) => ({ id, count }));
