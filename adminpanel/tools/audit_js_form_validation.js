@@ -57,6 +57,40 @@ check('Wizard 3 guards optional navbar/backstretch integration','assets/js/form-
   /typeof \$\.backstretch === ["']function["']/.test(wizard3),
   'Navbar collapse callbacks must not call an unavailable Backstretch plugin.',
   'Expected a function guard before $.backstretch("resize").');
+const smartWizard=read('assets/js/form-wizard/form-wizard-five.js');
+const smartWizardPage=read('assets/js/form-wizard/form-wizard-four.js');
+const smartWizardPug=read('assets/pug/pages/theme/sign-up-wizard.pug');
+check('SmartWizard page initializer loads after plugin','assets/pug/pages/theme/sign-up-wizard.pug',
+  /form_wizard_four\\s*=\\s*true/.test(smartWizardPug)&&
+  /form-wizard-four\\.js/.test(smartWizardPug)&&
+  /assets\\/js\\/form-wizard\\/form-wizard-five\\.js/.test(read('assets/pug/components/footer-files.pug')),
+  'SmartWizard plugin and its page initializer must both load on the sign-up wizard, with the initializer after the plugin.',
+  'Expected form_wizard_four flag, plugin conditional include, and page initializer after footer-files.');
+check('SmartWizard blocks invalid steps and validates final step','assets/js/form-wizard/form-wizard-four.js',
+  /onLeaveStep\\s*:\\s*function/.test(smartWizardPage)&&
+  /return validateStep\\(\\$currentStep\\)/.test(smartWizardPage)&&
+  /onFinish\\s*:\\s*function/.test(smartWizardPage)&&
+  /if \\(!validateStep\\(\\$currentStep\\)\\) return/.test(smartWizardPage)&&
+  /firstInvalid\\.reportValidity\\(\\)/.test(smartWizardPage),
+  'SmartWizard must validate the step being left and validate the final step before showing completion.',
+  'Expected onLeaveStep/onFinish callbacks to gate progress using native constraint validation.');
+check('SmartWizard confirms password equality and requires account credentials','assets/js/form-wizard/form-wizard-four.js',
+  /Passwords do not match\\./.test(smartWizardPage)&&
+  /exampleInputPassword1/.test(smartWizardPage)&&
+  /exampleInputcPassword1/.test(smartWizardPage)&&
+  /input#exampleFormControlInput1[^\\n]*type='email'[^\\n]*required/.test(smartWizardPug)&&
+  /input#exampleInputPassword1[^\\n]*required/.test(smartWizardPug)&&
+  /input#exampleInputcPassword1[^\\n]*required/.test(smartWizardPug),
+  'SmartWizard signup credentials should be required and password confirmation must match.',
+  'Expected required email/password/confirmation controls and a custom mismatch validity message.');
+check('SmartWizard label targets are unique and correct','assets/pug/pages/theme/sign-up-wizard.pug',
+  /label\\(for='exampleInputcPassword1'\\) Confirm Password/.test(smartWizardPug)&&
+  /label\\(for='wizard-birthday'\\)/.test(smartWizardPug)&&
+  /input#wizard-birthday/.test(smartWizardPug)&&
+  /label\\.control-label\\(for='wizard-country'\\)/.test(smartWizardPug)&&
+  /input#wizard-country/.test(smartWizardPug),
+  'SmartWizard labels should reference the matching unique control IDs.',
+  'Expected the confirm-password label to target its own field and the date/country labels to be associated.');
 for(const page of ['login-bs-validation.pug','login-bs-tt-validation.pug']){
  const file='assets/pug/pages/theme/'+page,s=read(file);
  if(/getElementsByClassName\(['"]needs-validation['"]\)/.test(s)&&/form\.theme-form/.test(s)&&!/form\.needs-validation/.test(s))
@@ -73,7 +107,7 @@ if(/\.email\b/.test(loginSa)&&!/class=['"][^'"]*\bemail\b/.test(loginSa))
 finding('MEDIUM','assets/pug/pages/theme/login-sa-validation.pug',
  'The handler reads .email and .pwd, but the email/password controls do not declare those classes.',
  'Selectors do not match the form control classes.');
-const syntaxFiles=['assets/js/form-validation-custom.js','assets/js/form-wizard/form-wizard.js','assets/js/form-wizard/form-wizard-two.js','assets/js/form-wizard/form-wizard-three.js'];
+const syntaxFiles=['assets/js/form-validation-custom.js','assets/js/form-wizard/form-wizard.js','assets/js/form-wizard/form-wizard-two.js','assets/js/form-wizard/form-wizard-three.js','assets/js/form-wizard/form-wizard-five.js','assets/js/form-wizard/form-wizard-four.js'];
 for(const file of syntaxFiles){
  const r=spawnSync(process.execPath,['--check',path.join(root,file)],{encoding:'utf8'});
  checks.push({name:'Node syntax check',file,result:r.status===0?'PASS':'FAIL'});
