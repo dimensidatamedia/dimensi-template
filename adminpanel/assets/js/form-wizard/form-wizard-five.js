@@ -212,14 +212,3 @@
         onFinish: null
     }
 })(jQuery);
-(function ($) {
-    "use strict";
-    $('#wizard').smartWizard({
-        transitionEffect: 'slideleft',
-        onFinish: onFinishCallback
-    });
-
-    function onFinishCallback() {
-        $('#wizard').smartWizard('showMessage', 'Congratulation ! All step Done.');
-    }
-})(jQuery);
