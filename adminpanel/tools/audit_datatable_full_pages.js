@@ -50,26 +50,26 @@ const endpointChecks=endpointFiles.map(file=>{
 // Static PUG table-shape audit: count direct th/td children for each row.
 const tableShapeChecks=[];
 for(const page of pages){
- const lines=page.source.split(/\\r?\\n/);
+ const lines=page.source.split(/\r?\n/);
  for(let i=0;i<lines.length;i++){
   const line=lines[i];
-  if(!/^\\s*table(?:[#.\\s]|$)/.test(line))continue;
-  const indent=(line.match(/^\\s*/)||[''])[0].length;
+  if(!/^\s*table(?:[#.\s]|$)/.test(line))continue;
+  const indent=(line.match(/^\s*/)||[''])[0].length;
   const table={file:page.file,line:i+1,header:[],body:[],footer:[]};
   let section='body';
   for(let j=i+1;j<lines.length;j++){
    const current=lines[j];
-   if(current.trim() && (current.match(/^\\s*/)||[''])[0].length<=indent)break;
-   const currentIndent=(current.match(/^\\s*/)||[''])[0].length;
-   const sectionMatch=current.match(/^\\s*(thead|tbody|tfoot)(?:\\s|$)/);
+   if(current.trim() && (current.match(/^\s*/)||[''])[0].length<=indent)break;
+   const currentIndent=(current.match(/^\s*/)||[''])[0].length;
+   const sectionMatch=current.match(/^\s*(thead|tbody|tfoot)(?:\s|$)/);
    if(sectionMatch){section=sectionMatch[1]==='thead'?'header':sectionMatch[1]==='tfoot'?'footer':'body';continue;}
-   if(!/^\\s*tr(?:\\s|$)/.test(current))continue;
+   if(!/^\s*tr(?:\s|$)/.test(current))continue;
    const rowIndent=currentIndent;let cells=0;
    for(let k=j+1;k<lines.length;k++){
     const cellLine=lines[k];
-    if(cellLine.trim() && (cellLine.match(/^\\s*/)||[''])[0].length<=rowIndent)break;
-    const cellIndent=(cellLine.match(/^\\s*/)||[''])[0].length;
-    if(cellIndent===rowIndent+2 && /^\\s*(?:th|td)(?:\\s|$)/.test(cellLine))cells++;
+    if(cellLine.trim() && (cellLine.match(/^\s*/)||[''])[0].length<=rowIndent)break;
+    const cellIndent=(cellLine.match(/^\s*/)||[''])[0].length;
+    if(cellIndent===rowIndent+2 && /^\s*(?:th|td)(?:\s|$)/.test(cellLine))cells++;
    }
    table[section].push({line:j+1,cells});
   }
