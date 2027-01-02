@@ -43,7 +43,7 @@ const dtPage=read(path.join(pugRoot,'pages/theme/datatable-ext-autofill.pug'));
 const dtJs=read(path.join(jsRoot,'datatable/datatable-extension/custom.js'));
 for(const id of ['column-selector','state-saving']){
  const count=(dtJs.match(new RegExp('#'+id,'g'))||[]).length;
- const present=new RegExp('(?:id\\\\s*=\\\\s*[\\'"]'+id+'[\\'"]|#'+id+'(?:[.\\\\s(]|$))').test(dtPage);
+ const present=dtPage.includes("id='"+id+"'")||dtPage.includes('id="'+id+'"')||new RegExp('#'+id+'(?:[.\\s(]|$)').test(dtPage);
  if(count&&!present)verified.push({file:'assets/js/datatable/datatable-extension/custom.js',detail:'#'+id+' is referenced '+count+' times by the extension initializer but is absent from datatable-ext-autofill.pug. Empty jQuery selections are no-ops; this is a stale/unused initialization candidate, not a confirmed page crash.'});
 }
 const wizardPage=read(path.join(pugRoot,'pages/theme/form-wizard-three.pug'));
