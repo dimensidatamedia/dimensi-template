@@ -64,7 +64,7 @@ function switchMapType(map, platform){
   var aerialMapTileService = platform.getMapTileService({
     type: 'aerial'
   });
-  terrainMap = aerialMapTileService.createTileLayer(
+  var terrainMap = aerialMapTileService.createTileLayer(
     'maptile',
     'terrain.day',
     pixelRatio === 1 ? 256 : 512,
@@ -131,10 +131,6 @@ var map = new H.Map(document.getElementById('map6'),
 panTheMap(map);
 
 // map7
-function useImperialMeasurements(map, defaultLayers){
-  var ui = H.ui.UI.createDefault(map, defaultLayers);
-  ui.setUnitSystem(H.ui.UnitSystem.IMPERIAL);
-}
 var map = new H.Map(document.getElementById('map7'),
   defaultLayers.normal.map,{
   center: {lat:42.3572, lng:-71.0596},
@@ -142,7 +138,9 @@ var map = new H.Map(document.getElementById('map7'),
   pixelRatio: pixelRatio
 });
 var behavior = new H.mapevents.Behavior(new H.mapevents.MapEvents(map));
-useImperialMeasurements(map, defaultLayers);
+var ui = H.ui.UI.createDefault(map, defaultLayers);
+// Add the traffic overlay provided by the local HERE Maps SDK.
+map.addLayer(defaultLayers.normal.traffic);
 
 
 // map 8
@@ -285,6 +283,7 @@ var PHI = 0.9005,
     x = 0,
     lastZoom = NaN;
 function drawGroundTrack(x, t, zoom, radius, ctx, projection, screenCenter) {
+  var y, pX, pY;
   ctx.beginPath();
   for (var i = 1024; i >= 0; i--) {
     if (x <= 0) {
