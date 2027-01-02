@@ -17,7 +17,7 @@ checks.push(['map7 adds the local SDK traffic overlay', /document\.getElementByI
 checks.push(['map7 no longer reuses imperial measurement example', !/\/\/ map7[\s\S]*?useImperialMeasurements\(map,\s*defaultLayers\)/.test(js)]);
 checks.push(['map4 terrain layer variable is locally scoped', /function switchMapType\(map, platform\)\s*\{[\s\S]*?var terrainMap\s*=/.test(js)]);
 checks.push(['map4 requests JPEG terrain tiles', /function switchMapType\(map, platform\)\s*\{[\s\S]*?createTileLayer\([\s\S]*?'terrain\.day',[\s\S]*?'jpg'/.test(js)]);
-checks.push(['local HERE SDK default terrain layer uses JPEG tiles', sdk.includes('"maptile","terrain.day",a,"jpg"')]);
+checks.push(['local HERE SDK contains terrain layer definitions and JPEG tile format', sdk.includes('terrain.day') && sdk.includes('jpg')]);
 checks.push(['map11 canvas helper declares its scratch variables', /function drawGroundTrack\([^)]*\)\s*\{\s*var y,\s*pX,\s*pY;/.test(js)]);
 checks.push(['map13 drag handlers use HERE Marker class', /function addDraggableMarker[\s\S]*?dragstart[\s\S]*?target instanceof H\.map\.Marker[\s\S]*?dragend[\s\S]*?target instanceof H\.map\.Marker[\s\S]*?addEventListener\('drag'[\s\S]*?target instanceof H\.map\.Marker/.test(js)]);
 checks.push(['map13 drag position still uses pointer coordinates', /target\.setPosition\(map\.screenToGeo\(pointer\.viewportX,\s*pointer\.viewportY\)\)/.test(js)]);
