@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const root = path.resolve('adminpanel');
+const read = p => fs.readFileSync(path.join(root,p),'utf8');
+const findings=[], checks=[];
+function finding(severity,file,detail,evidence){findings.push({severity,file,detail,evidence});}
+function check(name,file,ok,detail,evidence){
+  checks.push({name,file,result:ok?'PASS':'REVIEW'});
+  if(!ok)finding('MEDIUM',file,detail,evidence);
+}
+const validationPug=read('assets/pug/pages/theme/form-validation.pug');
+const validationJs=read('assets/js/form-validation-custom.js');
+check('Custom validation selector connected','assets/pug/pages/theme/form-validation.pug',
+  /form\.needs-validation/.test(validationPug)&&/getElementsByClassName\(['"]needs-validation['"]\)/.test(validationJs),
+  'Custom validation handler selector does not match the form class.','JS binds only to .needs-validation.');
+const wizard1=read('assets/js/form-wizard/form-wizard.js');
+if(/getElementById\(["']regForm["']\)\.submit\(\)/.test(wizard1))
+finding('HIGH','assets/js/form-wizard/form-wizard.js',
+  'Wizard completion invokes HTMLFormElement.submit(), which bypasses native constraint validation and submit event listeners. Its custom check only rejects empty input elements; it does not validate input types, selects, textareas, or password confirmation.',
+  'nextPrev() calls regForm.submit(); validateForm() loops only over input elements and tests value == "".');
+else check('Wizard 1 completion uses expected submit path','assets/js/form-wizard/form-wizard.js',false,
+  'Review wizard completion path; expected regForm.submit() call was not found.','Expected native submit() call.');
+const wizard2=read('assets/js/form-wizard/form-wizard-two.js');
+if(/input\[type=['"]text['"]\],\s*input\[type=['"]url['"]\]/.test(wizard2))
+finding('HIGH','assets/js/form-wizard/form-wizard-two.js',
+  'Intermediate-step validation only collects text and URL inputs. Required password and date fields are not checked before moving to the next step; email-typed fields are also excluded.',
+  'curInputs selector is input[type=text],input[type=url].');
+const wizard2Pug=read('assets/pug/pages/theme/form-wizard-two.pug');
+if(/type='password'[^\\n]*required/.test(wizard2Pug)&&/type='date'[^\\n]*required/.test(wizard2Pug))
+checks.push({name:'Wizard 2 required password/date controls exist',file:'assets/pug/pages/theme/form-wizard-two.pug',result:'CONFIRMED'});
+const wizard3=read('assets/js/form-wizard/form-wizard-three.js');
+const wizard3Pug=read('assets/pug/pages/theme/form-wizard-three.pug');
+if(/input\[type=["']text["']\],\s*input\[type=["']password["']\],\s*textarea/.test(wizard3)&&/input#dd\.form-control\(type='number'/.test(wizard3Pug))
+finding('MEDIUM','assets/js/form-wizard/form-wizard-three.js',
+  'Custom validation scans text/password/textarea only, but the last wizard step contains required number fields (day/month/year). Those number controls are omitted by the custom validator. Native browser validation may still block final form submission.',
+  'PUG has required number inputs #dd/#mm/#yyyy; JS selectors omit input[type=number].');
+if(!/repeat-password/.test(wizard3)&&/f1-repeat-password/.test(wizard3Pug))
+finding('MEDIUM','assets/js/form-wizard/form-wizard-three.js',
+  'No password-confirmation equality check was found for #f1-repeat-password.',
+  'PUG defines password and repeat-password fields; custom script checks only non-empty values.');
+for(const page of ['login-bs-validation.pug','login-bs-tt-validation.pug']){
+ const file='assets/pug/pages/theme/'+page,s=read(file);
+ if(/getElementsByClassName\(['"]needs-validation['"]\)/.test(s)&&/form\.theme-form/.test(s)&&!/form\.needs-validation/.test(s))
+ finding('HIGH',file,
+  'Inline Bootstrap validation handler searches for .needs-validation, but the actual form has only .theme-form. The custom was-validated state and feedback styling are therefore never attached.',
+  'Handler gets elements by class needs-validation; form markup is form.theme-form.');
+}
+const loginSa=read('assets/pug/pages/theme/login-sa-validation.pug');
+if(/on\(['"]click['"],\s*['"]#error['"]/.test(loginSa)&&!/id=['"]error['"]/.test(loginSa))
+finding('HIGH','assets/pug/pages/theme/login-sa-validation.pug',
+ 'SweetAlert click handler targets #error, but no element with id="error" exists. The custom empty-field alert will not run.',
+ 'JS delegates click to #error; submit button has no matching ID.');
+if(/\.email\b/.test(loginSa)&&!/class=['"][^'"]*\bemail\b/.test(loginSa))
+finding('MEDIUM','assets/pug/pages/theme/login-sa-validation.pug',
+ 'The handler reads .email and .pwd, but the email/password controls do not declare those classes.',
+ 'Selectors do not match the form control classes.');
+const syntaxFiles=['assets/js/form-validation-custom.js','assets/js/form-wizard/form-wizard.js','assets/js/form-wizard/form-wizard-two.js','assets/js/form-wizard/form-wizard-three.js'];
+for(const file of syntaxFiles){
+ const r=spawnSync(process.execPath,['--check',path.join(root,file)],{encoding:'utf8'});
+ checks.push({name:'Node syntax check',file,result:r.status===0?'PASS':'FAIL'});
+ if(r.status!==0)finding('HIGH',file,'JavaScript syntax check failed.',(r.stderr||r.stdout||'').trim());
+}
+const counts={HIGH:0,MEDIUM:0,LOW:0,INFO:0};
+for(const f of findings)counts[f.severity]=(counts[f.severity]||0)+1;
+let report='# Admin Panel JavaScript Form Validation Audit\n\n';
+report+='- Scope: targeted PUG form flows and linked JavaScript handlers.\n- Method: static integration checks plus Node.js syntax checks; no browser automation or backend submission.\n- Checks executed: '+checks.length+'\n- Findings: '+findings.length+' (HIGH '+counts.HIGH+', MEDIUM '+counts.MEDIUM+')\n\n';
+report+='| Check | File | Result |\n|---|---|---|\n';
+for(const c of checks)report+='| '+c.name+' | '+c.file+' | '+c.result+' |\n';
+report+='\n## Findings\n';
+if(!findings.length)report+='\nNo findings detected by targeted checks.\n';
+for(const f of findings)report+='\n### '+f.severity+' — '+f.file+'\n\n'+f.detail+'\n\nEvidence: '+f.evidence+'\n';
+report+='\n## Limitations\n\n- Targeted static audit, not a full dynamic test of all PUG pages.\n- Browser constraint validation can still block a normal submit even when a custom step validator omits a field; native form.submit() is a separate bypass.\n- Backend endpoints, network requests, keyboard/focus flow, and actual browser feedback were not exercised.\n- Demo pages may intentionally omit action/name attributes; review findings before changing source.\n';
+fs.writeFileSync('adminpanel-js-form-validation-report.md',report,'utf8');
+console.log(report);
+if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report+'\n','utf8');
