@@ -315,12 +315,14 @@ const { chromium } = require('playwright');
         return this;
       };
       jQuery.fn.fadeIn = function () { this.show(); return this; };
-      document.querySelector('form.f1').addEventListener('submit', function (event) {
-        event.preventDefault();
-        window.wizardThreeSubmitObserved = true;
-      });
     });
     await wizardThreePage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-three.js' });
+    await wizardThreePage.evaluate(() => {
+      document.querySelector('form.f1').addEventListener('submit', function (event) {
+        event.preventDefault();
+        window.wizardThreeSubmitObserved = !event.defaultPrevented;
+      });
+    });
     const wizardThreeValidation = await wizardThreePage.evaluate(() => {
       const form = document.querySelector('form.f1');
       const visibleStep = index => getComputedStyle(form.querySelectorAll('fieldset')[index]).display !== 'none';
