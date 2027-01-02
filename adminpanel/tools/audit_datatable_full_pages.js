@@ -47,7 +47,7 @@ const endpointChecks=endpointFiles.map(file=>{
  const sql=source.match(/'user'\s*=>\s*'([^']*)'[\s\S]*?'pass'\s*=>\s*'([^']*)'[\s\S]*?'db'\s*=>\s*'([^']*)'[\s\S]*?'host'\s*=>\s*'([^']*)'/);
  return {file,required,requiredExists:!!required&&fs.existsSync(path.join(root,'assets/ajax',required)),sqlFieldsEmpty:!!sql&&sql.slice(1).every(v=>v==='')};
 });
-// Static PUG table-shape audit: compare effective column widths, including colspan.
+// Static PUG table-shape audit: compare effective widths, including colspan and header rowspan.
 const tableShapeChecks=[];
 for(const page of pages){
  const lines=page.source.split(/\r?\n/);
@@ -72,17 +72,30 @@ for(const page of pages){
    }
    const directIndent=cellLines.length?Math.min(...cellLines.map(x=>(x.match(/^\s*/)||[''])[0].length)):null;
    const cells=cellLines.filter(x=>(x.match(/^\s*/)||[''])[0].length===directIndent);
-   const width=cells.reduce((sum,cell)=>{const span=cell.match(/\bcolspan\s*=\s*['"]?(\d+)/i);return sum+(span?Number(span[1]):1);},0);
-   table[section].push({line:j+1,width});
+   const row={line:j+1,width:0,spans:[]};
+   for(const cell of cells){
+    const colspan=Number((cell.match(/\bcolspan\s*=\s*['"]?(\d+)/i)||[])[1]||1);
+    const rowspan=Number((cell.match(/\browspan\s*=\s*['"]?(\d+)/i)||[])[1]||1);
+    row.width+=colspan;
+    if(rowspan>1)row.spans.push({width:colspan,remaining:rowspan-1});
+   }
+   table[section].push(row);
   }
   if(table.header.length||table.body.length||table.footer.length)tableShapeChecks.push(table);
  }
 }
 const tableShapeFindings=[];
 for(const table of tableShapeChecks){
- const rows=[...table.header,...table.body,...table.footer];
- const expected=table.header.length?Math.max(...table.header.map(x=>x.width)):Math.max(...rows.map(x=>x.width));
- const mismatches=rows.filter(row=>row.width!==expected).map(row=>'row at line '+row.line+' has '+row.width+' effective columns; expected '+expected);
+ const bodyWidths=table.body.map(row=>row.width);
+ const expected=bodyWidths.length?Math.max(...bodyWidths):Math.max(...[...table.header,...table.footer].map(row=>row.width));
+ const mismatches=[];
+ let carried=[];
+ for(const row of table.header){
+  const effective=row.width+carried.reduce((sum,span)=>sum+span.width,0);
+  if(effective!==expected)mismatches.push('header row at line '+row.line+' has '+effective+' effective columns; expected '+expected);
+  carried=carried.filter(span=>span.remaining>1).map(span=>({width:span.width,remaining:span.remaining-1})).concat(row.spans);
+ }
+ for(const section of ['body','footer'])for(const row of table[section])if(row.width!==expected)mismatches.push(section+' row at line '+row.line+' has '+row.width+' columns; expected '+expected);
  if(mismatches.length)tableShapeFindings.push({file:table.file,line:table.line,expected,mismatches});
 }
 const out=[];
