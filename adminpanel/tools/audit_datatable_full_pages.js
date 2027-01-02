@@ -68,7 +68,7 @@ for(const page of pages){
    for(let k=j+1;k<lines.length;k++){
     const candidate=lines[k];
     if(candidate.trim() && (candidate.match(/^\s*/)||[''])[0].length<=rowIndent)break;
-    if(/^\s*(?:th|td)(?:\s|\(|$)/.test(candidate))cellLines.push(candidate);
+    if(/^\s*(?:th|td)(?:[.#(\s]|$)/.test(candidate))cellLines.push(candidate);
    }
    const directIndent=cellLines.length?Math.min(...cellLines.map(x=>(x.match(/^\s*/)||[''])[0].length)):null;
    const cells=cellLines.filter(x=>(x.match(/^\s*/)||[''])[0].length===directIndent);
