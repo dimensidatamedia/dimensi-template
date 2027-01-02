@@ -18,7 +18,7 @@ const pageBuilderPage=read('assets/pug/pages/theme/pagebuild.pug');
 const ckeditor=read('assets/js/editor/ckeditor/ckeditor.js');
 const pageBuilderCk=read('assets/js/page-builder/ckeditor.js');
 if(/new WOW\(\)\.init\(\)/.test(php)&&!/(?:src=["'][^"']*wow\.min\.js)/i.test(php)){
- add('HIGH','PHP shared script partial','partial/scripts.php calls new WOW().init() but does not include wow.min.js.','If no parent page loads WOW separately, the inline call throws ReferenceError: WOW is not defined. Not confirmed for pages with additional external includes.','PHP partial/scripts.php');
+ add('MEDIUM','PHP shared script partial','partial/scripts.php calls new WOW().init() but does not include wow.min.js.','If no parent page loads WOW separately, the inline call throws ReferenceError: WOW is not defined. Not confirmed for pages with additional external includes.','PHP partial/scripts.php');
 }
 if(/form_builder_1\s*=\s*true/.test(formPage)&&/e\.jQuery\s*=\s*e\.\$\s*=\s*ut/.test(bundle)&&/jQuery v1\.9\.0/.test(bundle)){
  add('HIGH','Form Builder 1 global jQuery replacement','form-builder-1.pug enables form_builder_1; footer-files.pug loads RequireJS and main-built.js; bundle identifies jQuery 1.9.0 and assigns e.jQuery = e.$ = ut.','The bundle replaces global jQuery 3.1.1 with jQuery 1.9.0 after shared theme scripts have loaded. Later handlers/plugins may run against the older API; verify all controls on this page.','assets/pug/pages/theme/form-builder-1.pug');
