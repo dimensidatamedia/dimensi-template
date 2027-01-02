@@ -14,7 +14,7 @@ for(const f of files){
  const lines=fs.readFileSync(f,'utf8').split(/\r?\n/), nodes=[], formStack=[], labelStack=[];
  for(let i=0;i<lines.length;i++){
   const s=lines[i]; if(!s.trim()||/^\s*(?:\||\/\/|doctype\b)/.test(s))continue;
-  const m=s.match(/^(\s*)([A-Za-z][\w:-]*)(?:[.#][\w-]+)*(?:\s*\((.*)$/); if(!m)continue;
+  const m=s.match(/^(\s*)([A-Za-z][\w:-]*)(?:[.#][\w-]+)*(?:\s*\((.*))?/); if(!m)continue;
   const level=ind(s),tag=m[2].toLowerCase(); let a=m[3]||'';
   if(s.includes('(')&&!s.includes(')'))for(let j=i+1;j<Math.min(lines.length,i+12);j++){a+=' '+lines[j].trim();if(lines[j].includes(')'))break;}
   a=a.replace(/\)\s*$/,'');
