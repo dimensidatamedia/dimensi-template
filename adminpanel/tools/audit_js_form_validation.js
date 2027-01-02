@@ -17,12 +17,10 @@ check('Custom validation selector connected','assets/pug/pages/theme/form-valida
   /form\.needs-validation/.test(validationPug)&&/getElementsByClassName\(['"]needs-validation['"]\)/.test(validationJs),
   'Custom validation handler selector does not match the form class.','JS binds only to .needs-validation.');
 const wizard1=read('assets/js/form-wizard/form-wizard.js');
-if(/getElementById\(["']regForm["']\)\.submit\(\)/.test(wizard1))
-finding('HIGH','assets/js/form-wizard/form-wizard.js',
-  'Wizard completion invokes HTMLFormElement.submit(), which bypasses native constraint validation and submit event listeners. Its custom check only rejects empty input elements; it does not validate input types, selects, textareas, or password confirmation.',
-  'nextPrev() calls regForm.submit(); validateForm() loops only over input elements and tests value == "".');
-else check('Wizard 1 completion uses expected submit path','assets/js/form-wizard/form-wizard.js',false,
-  'Review wizard completion path; expected regForm.submit() call was not found.','Expected native submit() call.');
+check('Wizard 1 validates native constraints and preserves submit events','assets/js/form-wizard/form-wizard.js',
+  /querySelectorAll\(['"]input, select, textarea['"]\)/.test(wizard1)&&/control\.checkValidity\(\)/.test(wizard1)&&/form\.requestSubmit\(\)/.test(wizard1)&&/form\.reportValidity\(\)/.test(wizard1),
+  'Wizard 1 should validate all native form controls at each step and use requestSubmit() at completion.',
+  'Expected input/select/textarea checkValidity() and requestSubmit(), with reportValidity() in the legacy fallback.');
 const wizard2=read('assets/js/form-wizard/form-wizard-two.js');
 if(/input\[type=['"]text['"]\],\s*input\[type=['"]url['"]\]/.test(wizard2))
 finding('HIGH','assets/js/form-wizard/form-wizard-two.js',
