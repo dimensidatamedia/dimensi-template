@@ -66,6 +66,10 @@ check('SmartWizard page initializer loads after plugin','assets/pug/pages/theme/
   /assets\\/js\\/form-wizard\\/form-wizard-five\\.js/.test(read('assets/pug/components/footer-files.pug')),
   'SmartWizard plugin and its page initializer must both load on the sign-up wizard, with the initializer after the plugin.',
   'Expected form_wizard_four flag, plugin conditional include, and page initializer after footer-files.');
+check('SmartWizard completion message is attached to the active action bar','assets/js/form-wizard/form-wizard-five.js',
+  /if \\(!l\\.parent\\(\\)\\.length\\) k\\.append\\(l\\)/.test(smartWizard),
+  'The SmartWizard completion message must be attached to the active action bar before it is displayed.',
+  'Expected showMessage to attach a detached message box to the initialized action bar.');
 check('SmartWizard blocks invalid steps and validates final step','assets/js/form-wizard/form-wizard-four.js',
   /onLeaveStep\\s*:\\s*function/.test(smartWizardPage)&&
   /return validateStep\\(\\$currentStep\\)/.test(smartWizardPage)&&
