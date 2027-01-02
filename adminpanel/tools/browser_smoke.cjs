@@ -181,12 +181,12 @@ const { chromium } = require('playwright');
     wizardTwoPage.on('pageerror', error => wizardTwoErrors.push(error.stack || error.message));
     await wizardTwoPage.setContent(`
       <!doctype html><html><body>
-      <nav class="setup-panel">
+      <div class="stepwizard-row setup-panel">
         <div><a class="btn btn-primary" href="#step-1">1</a></div>
         <div><a class="btn btn-light" href="#step-2">2</a></div>
         <div><a class="btn btn-light" href="#step-3">3</a></div>
         <div><a class="btn btn-light" href="#step-4">4</a></div>
-      </nav>
+      </div>
       <form id="wizard-two-form">
         <section id="step-1" class="setup-content">
           <div class="mb-3"><input id="wizard-two-first" required></div>
