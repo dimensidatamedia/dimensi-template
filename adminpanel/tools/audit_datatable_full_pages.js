@@ -34,7 +34,7 @@ const ajax=[];
 for(const s of scripts){
  for(const m of s.source.matchAll(/(?:ajax|url)\s*:\s*["']([^"']+\.(?:txt|php|json))["']/g)){
   const url=m[1];
-  const resolved=path.normalize(path.join(path.dirname(s.file),url));
+  const resolved=path.normalize(url.replace(/^(\.\.\/)+/,'')).replace(/^\/+/, '');
   ajax.push({script:s.file,url,resolved,exists:fs.existsSync(path.join(root,resolved))});
  }
 }
