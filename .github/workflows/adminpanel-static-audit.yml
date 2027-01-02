@@ -71,6 +71,12 @@ jobs:
       - name: Audit HERE Maps draggable marker regression
         run: node adminpanel/tools/audit_here_maps_drag.js
 
+      - name: Validate HERE Maps full audit script syntax
+        run: node --check adminpanel/tools/audit_here_maps_full.js
+
+      - name: Audit all 16 HERE Maps examples
+        run: node adminpanel/tools/audit_here_maps_full.js
+
       - name: Audit DataTables initialization and AJAX fixtures
         run: node adminpanel/tools/audit_datatable_init.js
 
@@ -100,6 +106,7 @@ jobs:
             adminpanel-script-dependency-audit-report.md
             adminpanel-vendor-conflict-audit-report.md
             adminpanel-here-maps-drag-audit-report.md
+            adminpanel-here-maps-full-audit-report.md
             adminpanel-datatable-init-audit-report.md
             adminpanel-datatable-full-page-audit-report.md
             adminpanel-datatable-contract-audit-report.md
