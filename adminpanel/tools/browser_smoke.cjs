@@ -64,6 +64,46 @@ const { chromium } = require('playwright');
     const lightModeRestored = await page.locator('body').evaluate(element => element.classList.contains('light'));
     if (!lightModeRestored) throw new Error('Dark-mode toggle did not restore light mode');
 
+    // Regression: Form Builder 1 must keep its AMD jQuery 1.9.0 isolated
+    // while restoring the shared theme's jQuery 3.1.1 globals.
+    const formBuilderPage = await browser.newPage();
+    const formBuilderErrors = [];
+    formBuilderPage.on('pageerror', error => formBuilderErrors.push(error.stack || error.message));
+    await formBuilderPage.setContent(`
+      <!doctype html><html><head><title>Form Builder jQuery isolation test</title></head><body>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"><\/script>
+      <script src="http://127.0.0.1:8080/assets/js/form-builder/form-builder-1/require.js"><\/script>
+      <script src="http://127.0.0.1:8080/assets/js/form-builder/form-builder-1/main-built.js"><\/script>
+      <script src="http://127.0.0.1:8080/assets/js/form-builder/form-builder-1/jquery-no-conflict.js"><\/script>
+      </body></html>`, { waitUntil: 'load', timeout: 30000 });
+    await formBuilderPage.waitForFunction(() => {
+      if (!window.jQuery || !window.require || typeof window.require !== 'function') return false;
+      try {
+        return window.jQuery.fn.jquery === '3.1.1' &&
+          window.$.fn.jquery === '3.1.1' &&
+          window.require('jquery').fn.jquery === '1.9.0';
+      } catch (_) {
+        return false;
+      }
+    }, { timeout: 15000 });
+    const formBuilderJQueryIsolation = await formBuilderPage.evaluate(() => {
+      const amdJQuery = window.require('jquery');
+      const testNode = amdJQuery('<div class="form-builder-amd-test">ok</div>');
+      return {
+        globalJQuery: window.jQuery.fn.jquery,
+        globalDollar: window.$.fn.jquery,
+        amdJQuery: amdJQuery.fn.jquery,
+        amdDomManipulation: testNode.hasClass('form-builder-amd-test') && testNode.text() === 'ok'
+      };
+    });
+    if (formBuilderErrors.length) {
+      throw new Error('Form Builder jQuery isolation raised browser errors:\\n' + formBuilderErrors.join('\\n\\n'));
+    }
+    if (!formBuilderJQueryIsolation.amdDomManipulation) {
+      throw new Error('Form Builder AMD jQuery failed its DOM manipulation check');
+    }
+    await formBuilderPage.close();
+
     if (badLocalResponses.length) {
       throw new Error('Local asset requests failed: ' + JSON.stringify(badLocalResponses, null, 2));
     }
@@ -75,7 +115,7 @@ const { chromium } = require('playwright');
       result: 'passed',
       url: 'http://127.0.0.1:8080/index.php',
       metadata,
-      interactions: { darkModeEnabled, lightModeRestored },
+      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation },
       localAssetFailures: badLocalResponses,
       knownDemoMissingAssets: knownMissingResponses,
       uncaughtJavaScriptErrors: errors
