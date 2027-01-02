@@ -68,6 +68,9 @@ jobs:
       - name: Audit vendor conflicts and library integration
         run: node adminpanel/tools/audit_vendor_conflicts.js
 
+      - name: Audit HERE Maps draggable marker regression
+        run: node adminpanel/tools/audit_here_maps_drag.js
+
       - name: Audit DataTables initialization and AJAX fixtures
         run: node adminpanel/tools/audit_datatable_init.js
 
@@ -96,6 +99,7 @@ jobs:
             adminpanel-dom-selector-audit-report.md
             adminpanel-script-dependency-audit-report.md
             adminpanel-vendor-conflict-audit-report.md
+            adminpanel-here-maps-drag-audit-report.md
             adminpanel-datatable-init-audit-report.md
             adminpanel-datatable-full-page-audit-report.md
             adminpanel-datatable-contract-audit-report.md
