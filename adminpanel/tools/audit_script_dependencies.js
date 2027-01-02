@@ -9,7 +9,7 @@ const entries=[],stack=[];
 for(let i=0;i<loader.length;i++){
  const line=loader[i],indent=(line.match(/^ */)||[''])[0].length;
  while(stack.length&&indent<=stack[stack.length-1].indent)stack.pop();
- const c=line.match(/^\s*if\s+([A-Za-z_$][\w$]*)\s*$/);
+ const c=line.match(/^\s*if\s*\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*$/);
  if(c){stack.push({indent,flag:c[1]});continue;}
  const s=line.match(/^\s*script\(\s*src\s*=\s*['"]([^'"]+)['"]/);
  if(s)entries.push({src:s[1],flags:stack.map(x=>x.flag),line:i+1});
