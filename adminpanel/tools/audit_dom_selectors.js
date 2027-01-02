@@ -38,6 +38,18 @@ for(const f of js){
 }
 const missingIds=[...jsIds].filter(([k])=>!pugIds.has(k)).map(([key,uses])=>({key,uses}));
 const missingClasses=[...jsClasses].filter(([k])=>!pugClasses.has(k)).map(([key,uses])=>({key,uses}));
+const verified=[];
+const dtPage=read(path.join(pugRoot,'pages/theme/datatable-ext-autofill.pug'));
+const dtJs=read(path.join(jsRoot,'datatable/datatable-extension/custom.js'));
+for(const id of ['column-selector','state-saving']){
+ const count=(dtJs.match(new RegExp('#'+id,'g'))||[]).length;
+ const present=new RegExp('(?:id\\\\s*=\\\\s*[\\'"]'+id+'[\\'"]|#'+id+'(?:[.\\\\s(]|$))').test(dtPage);
+ if(count&&!present)verified.push({file:'assets/js/datatable/datatable-extension/custom.js',detail:'#'+id+' is referenced '+count+' times by the extension initializer but is absent from datatable-ext-autofill.pug. Empty jQuery selections are no-ops; this is a stale/unused initialization candidate, not a confirmed page crash.'});
+}
+const wizardPage=read(path.join(pugRoot,'pages/theme/form-wizard-three.pug'));
+const wizardJs=read(path.join(jsRoot,'form-wizard/form-wizard-three.js'));
+const wizardCalls=(wizardJs.match(/#top-navbar-1/g)||[]).length;
+if(wizardCalls&&!/#top-navbar-1/.test(wizardPage))verified.push({file:'assets/js/form-wizard/form-wizard-three.js',detail:'#top-navbar-1 is used by '+wizardCalls+' collapse event bindings, but the page form-wizard-three.pug has no matching ID. These two listeners will not attach; the main .f1 wizard controls are separate.'});
 const totalRefs=map=>[...map.values()].reduce((n,a)=>n+a.length,0);
 const top=arr=>arr.sort((a,b)=>b.uses.length-a.uses.length||a.key.localeCompare(b.key));
 top(missingIds);top(missingClasses);
@@ -47,6 +59,8 @@ report+='## ID selectors with no matching literal PUG ID\n\n';
 report+=missingIds.length?missingIds.slice(0,100).map(x=>'- #'+x.key+' — '+x.uses.length+' reference(s): '+[...new Set(x.uses.map(u=>u.file))].slice(0,4).join(', ')).join('\n'):'None';
 report+='\n\n## Class selectors with no matching literal PUG class\n\n';
 report+=missingClasses.length?missingClasses.slice(0,100).map(x=>'- .'+x.key+' — '+x.uses.length+' reference(s): '+[...new Set(x.uses.map(u=>u.file))].slice(0,4).join(', ')).join('\n'):'None';
+report+='\n\n## Manually cross-checked page-level candidates\n\n';
+report+=verified.length?verified.map(x=>'- '+x.file+': '+x.detail).join('\n'):'No additional page-level candidates cross-checked.';
 report+='\n\n## Interpretation and limitations\n\n';
 report+='- An unmatched selector is a review candidate, not proof of a broken page: PUG can generate markup through includes/mixins/variables, and JavaScript can create elements dynamically or target markup injected by a plugin/API.\n';
 report+='- A selector found somewhere in PUG is not proof it exists on the specific page loading that JS. This report is repository-wide; page-level certainty requires resolving each page include tree and its conditional script flags.\n';
