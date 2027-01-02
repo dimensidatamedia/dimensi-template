@@ -175,6 +175,104 @@ const { chromium } = require('playwright');
     }
     await wizardPage.close();
 
+    // Regression: step wizard validates every control and cannot skip future steps.
+    const wizardTwoPage = await browser.newPage();
+    const wizardTwoErrors = [];
+    wizardTwoPage.on('pageerror', error => wizardTwoErrors.push(error.stack || error.message));
+    await wizardTwoPage.setContent(`
+      <!doctype html><html><body>
+      <nav class="setup-panel">
+        <div><a class="btn btn-primary" href="#step-1">1</a></div>
+        <div><a class="btn btn-light" href="#step-2">2</a></div>
+        <div><a class="btn btn-light" href="#step-3">3</a></div>
+        <div><a class="btn btn-light" href="#step-4">4</a></div>
+      </nav>
+      <form id="wizard-two-form">
+        <section id="step-1" class="setup-content">
+          <div class="mb-3"><input id="wizard-two-first" required></div>
+          <div class="mb-3"><input id="wizard-two-last" required></div>
+          <button class="nextBtn" type="button">Next</button>
+        </section>
+        <section id="step-2" class="setup-content">
+          <div class="mb-3"><input id="wizard-two-email" type="email" required></div>
+          <div class="mb-3"><input id="wizard-two-password" type="password" required></div>
+          <button class="nextBtn" type="button">Next</button>
+        </section>
+        <section id="step-3" class="setup-content">
+          <div class="mb-3"><input id="wizard-two-date" type="date" required></div>
+          <button class="nextBtn" type="button">Next</button>
+        </section>
+        <section id="step-4" class="setup-content">
+          <div class="mb-3"><input id="wizard-two-state" required></div>
+          <div class="mb-3"><input id="wizard-two-city" required></div>
+          <button id="wizard-two-finish" type="submit">Finish</button>
+        </section>
+      </form>
+      <script src="http://127.0.0.1:8080/assets/js/jquery-3.6.0.min.js"></script>
+      <script src="http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-two.js"></script>
+      <script>
+        document.getElementById('wizard-two-form').addEventListener('submit', function(event) {
+          event.preventDefault();
+          window.wizardTwoSubmitObserved = true;
+        });
+      <\\/script>
+      </body></html>`, { waitUntil: 'load', timeout: 15000 });
+
+    const wizardTwoValidation = await wizardTwoPage.evaluate(() => {
+      const stepVisible = id => getComputedStyle(document.getElementById(id)).display !== 'none';
+      const futureStepBlocked = document.querySelector('a[href="#step-3"]').classList.contains('disabled');
+      document.querySelector('#step-1 .nextBtn').click();
+      const requiredFirstBlocked = stepVisible('step-1') &&
+        document.getElementById('wizard-two-first').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-two-first').value = 'Ada';
+      document.getElementById('wizard-two-last').value = 'Lovelace';
+      document.querySelector('#step-1 .nextBtn').click();
+      const advancedToEmail = stepVisible('step-2');
+      document.getElementById('wizard-two-email').value = 'not-an-email';
+      document.getElementById('wizard-two-password').value = 'secret';
+      document.querySelector('#step-2 .nextBtn').click();
+      const invalidEmailBlocked = stepVisible('step-2') &&
+        document.getElementById('wizard-two-email').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-two-email').value = 'ada@example.com';
+      document.getElementById('wizard-two-password').value = '';
+      document.querySelector('#step-2 .nextBtn').click();
+      const requiredPasswordBlocked = stepVisible('step-2') &&
+        document.getElementById('wizard-two-password').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-two-password').value = 'secret';
+      document.querySelector('#step-2 .nextBtn').click();
+      const advancedToDate = stepVisible('step-3');
+      document.querySelector('#step-3 .nextBtn').click();
+      const requiredDateBlocked = stepVisible('step-3') &&
+        document.getElementById('wizard-two-date').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-two-date').value = '2000-01-01';
+      document.querySelector('#step-3 .nextBtn').click();
+      const advancedToFinal = stepVisible('step-4');
+      document.getElementById('wizard-two-state').value = 'Yogyakarta';
+      document.getElementById('wizard-two-city').value = 'Yogyakarta';
+      document.getElementById('wizard-two-finish').click();
+      return {
+        futureStepBlocked, requiredFirstBlocked, advancedToEmail,
+        invalidEmailBlocked, requiredPasswordBlocked, advancedToDate,
+        requiredDateBlocked, advancedToFinal,
+        submitEventObserved: window.wizardTwoSubmitObserved === true
+      };
+    });
+    if (wizardTwoErrors.length) {
+      throw new Error('Form Wizard 2 browser regression raised errors:\\n' + wizardTwoErrors.join('\\n\\n'));
+    }
+    if (!wizardTwoValidation.futureStepBlocked ||
+        !wizardTwoValidation.requiredFirstBlocked ||
+        !wizardTwoValidation.advancedToEmail ||
+        !wizardTwoValidation.invalidEmailBlocked ||
+        !wizardTwoValidation.requiredPasswordBlocked ||
+        !wizardTwoValidation.advancedToDate ||
+        !wizardTwoValidation.requiredDateBlocked ||
+        !wizardTwoValidation.advancedToFinal ||
+        !wizardTwoValidation.submitEventObserved) {
+      throw new Error('Form Wizard 2 validation regression failed: ' + JSON.stringify(wizardTwoValidation));
+    }
+    await wizardTwoPage.close();
+
     if (badLocalResponses.length) {
       throw new Error('Local asset requests failed: ' + JSON.stringify(badLocalResponses, null, 2));
     }
@@ -186,7 +284,7 @@ const { chromium } = require('playwright');
       result: 'passed',
       url: 'http://127.0.0.1:8080/index.php',
       metadata,
-      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation, wizardValidation },
+      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation, wizardValidation, wizardTwoValidation },
       localAssetFailures: badLocalResponses,
       knownDemoMissingAssets: knownMissingResponses,
       uncaughtJavaScriptErrors: errors
