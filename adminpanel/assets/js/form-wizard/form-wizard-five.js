@@ -160,6 +160,7 @@
             }
 
             function E(b) {
+                if (!l.parent().length) k.append(l);
                 a(".content", l).html(b);
                 l.show()
             }
@@ -210,16 +211,5 @@
         onLeaveStep: null,
         onShowStep: null,
         onFinish: null
-    }
-})(jQuery);
-(function ($) {
-    "use strict";
-    $('#wizard').smartWizard({
-        transitionEffect: 'slideleft',
-        onFinish: onFinishCallback
-    });
-
-    function onFinishCallback() {
-        $('#wizard').smartWizard('showMessage', 'Congratulation ! All step Done.');
     }
 })(jQuery);

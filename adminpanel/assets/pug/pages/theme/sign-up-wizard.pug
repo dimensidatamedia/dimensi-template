@@ -68,13 +68,13 @@ html(lang='en')
                     .theme-form
                       .form-group.mb-3.m-t-15
                         label(for='exampleFormControlInput1') Email address
-                        input#exampleFormControlInput1.form-control(type='email', placeholder='name@example.com')
+                        input#exampleFormControlInput1.form-control(type='email', placeholder='name@example.com', required='required')
                       .form-group.mb-3
                         label(for='exampleInputPassword1') Password
-                        input#exampleInputPassword1.form-control(type='password', placeholder='Password')
+                        input#exampleInputPassword1.form-control(type='password', placeholder='Password', required='required')
                       .form-group.mb-3
-                        label(for='exampleInputPassword1') Confirm Password
-                        input#exampleInputcPassword1.form-control(type='password', placeholder='Enter again')
+                        label(for='exampleInputcPassword1') Confirm Password
+                        input#exampleInputcPassword1.form-control(type='password', placeholder='Enter again', required='required')
                 #step-3
                   .wizard-title
                     h2 Sign up to account
@@ -83,14 +83,14 @@ html(lang='en')
                   .login-main
                     .theme-form
                       .form-group.mb-3
-                        label(for='exampleFormControlInput1') Birthday:
-                        input.form-control(type='date')
+                        label(for='wizard-birthday') Birthday:
+                        input#wizard-birthday.form-control(type='date')
                       .form-group.mb-3
-                        label.control-label Age
-                        input.form-control(placeholder='Age', type='text')
+                        label.control-label(for='wizard-age') Age
+                        input#wizard-age.form-control(placeholder='Age', type='text')
                       .form-group.mb-3
-                        label.control-label Have Passport
-                        input.form-control(placeholder='Yes/No', type='text')
+                        label.control-label(for='wizard-passport') Have Passport
+                        input#wizard-passport.form-control(placeholder='Yes/No', type='text')
                 #step-4
                   .wizard-title
                     h2 Sign up to account
@@ -98,14 +98,15 @@ html(lang='en')
                   .login-main
                     .theme-form
                       .form-group.mb-3
-                        label.control-label Country
-                        input.form-control.mt-1(type='text', placeholder='Country', required='required')
+                        label.control-label(for='wizard-country') Country
+                        input#wizard-country.form-control.mt-1(type='text', placeholder='Country', required='required')
                       .form-group.mb-3
-                        label.control-label State
-                        input.form-control.mt-1(type='text', placeholder='State', required='required')
+                        label.control-label(for='wizard-state') State
+                        input#wizard-state.form-control.mt-1(type='text', placeholder='State', required='required')
                       .form-group.mb-3
-                        label.control-label City
-                        input.form-control.mt-1(type='text', placeholder='City', required='required')
+                        label.control-label(for='wizard-city') City
+                        input#wizard-city.form-control.mt-1(type='text', placeholder='City', required='required')
                         // Smart Wizard Ends
 
       include ../../components/footer-files
+      script(src='../assets/js/form-wizard/form-wizard-four.js')
