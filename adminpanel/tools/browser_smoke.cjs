@@ -378,6 +378,118 @@ const { chromium } = require('playwright');
     }
     await wizardThreePage.close();
 
+    // Regression: SmartWizard (signup wizard) must validate each step,
+    // reject password mismatches, prevent skipping ahead, and gate Finish.
+    const smartWizardPage = await browser.newPage();
+    const smartWizardErrors = [];
+    smartWizardPage.on('pageerror', error => smartWizardErrors.push(error.stack || error.message));
+    await smartWizardPage.setContent(`
+      <!doctype html><html><body>
+      <div id="wizard">
+        <ul>
+          <li><a href="#step-1">Personal</a></li>
+          <li><a href="#step-2">Account</a></li>
+          <li><a href="#step-3">Details</a></li>
+          <li><a href="#step-4">Complete</a></li>
+        </ul>
+        <div id="step-1">
+          <input id="wizard-first" required>
+          <input id="wizard-last">
+        </div>
+        <div id="step-2">
+          <input id="wizard-email" type="email" required>
+          <input id="wizard-password" type="password" required>
+          <input id="wizard-confirm" type="password" required>
+        </div>
+        <div id="step-3">
+          <input id="wizard-birthday" type="date">
+        </div>
+        <div id="step-4">
+          <input id="wizard-country" required>
+          <input id="wizard-state" required>
+          <input id="wizard-city" required>
+        </div>
+      </div>
+      </body></html>`, { waitUntil: 'load', timeout: 15000 });
+    await smartWizardPage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/jquery-3.6.0.min.js' });
+    await smartWizardPage.evaluate(() => {
+      jQuery.fn.animate = function (properties, duration, callback) {
+        this.css(properties);
+        if (typeof duration === 'function') duration.call(this[0]);
+        else if (typeof callback === 'function') callback.call(this[0]);
+        return this;
+      };
+    });
+    await smartWizardPage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-five.js' });
+    await smartWizardPage.addScriptTag({ url: 'http://127.0.0.1:8080/assets/js/form-wizard/form-wizard-four.js' });
+    const smartWizardValidation = await smartWizardPage.evaluate(() => {
+      const activeStep = () => document.querySelector('#wizard ul > li > a.selected')?.getAttribute('href');
+      const action = label => Array.from(document.querySelectorAll('#wizard .action-bar a'))
+        .find(element => element.textContent.trim() === label);
+      const click = label => {
+        const button = action(label);
+        if (!button) throw new Error('SmartWizard action not found: ' + label);
+        button.click();
+      };
+
+      document.querySelector('a[href="#step-4"]').click();
+      const futureStepBlocked = activeStep() === '#step-1';
+      click('Next');
+      const requiredFirstBlocked = activeStep() === '#step-1' &&
+        document.getElementById('wizard-first').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-first').value = 'Ada';
+      click('Next');
+      const advancedToAccount = activeStep() === '#step-2';
+
+      document.getElementById('wizard-email').value = 'invalid-email';
+      document.getElementById('wizard-password').value = 'secret';
+      document.getElementById('wizard-confirm').value = 'secret';
+      click('Next');
+      const invalidEmailBlocked = activeStep() === '#step-2' &&
+        document.getElementById('wizard-email').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-email').value = 'ada@example.com';
+      click('Next');
+      const passwordMismatchBlocked = activeStep() === '#step-2' &&
+        document.getElementById('wizard-confirm').getAttribute('aria-invalid') === 'true';
+      document.getElementById('wizard-confirm').value = 'secret';
+      document.getElementById('wizard-confirm').dispatchEvent(new Event('input', { bubbles: true }));
+      click('Next');
+      const advancedToDetails = activeStep() === '#step-3';
+      click('Next');
+      const advancedToFinal = activeStep() === '#step-4';
+
+      click('Finish');
+      const finalRequiredBlocked = activeStep() === '#step-4' &&
+        document.getElementById('wizard-country').getAttribute('aria-invalid') === 'true' &&
+        !document.querySelector('#wizard .msg-box').textContent.includes('Congratulation');
+      document.getElementById('wizard-country').value = 'Indonesia';
+      document.getElementById('wizard-state').value = 'DI Yogyakarta';
+      document.getElementById('wizard-city').value = 'Yogyakarta';
+      click('Finish');
+      const validFinishShowsMessage = document.querySelector('#wizard .msg-box').textContent.includes('Congratulation');
+
+      return {
+        futureStepBlocked, requiredFirstBlocked, advancedToAccount,
+        invalidEmailBlocked, passwordMismatchBlocked, advancedToDetails,
+        advancedToFinal, finalRequiredBlocked, validFinishShowsMessage
+      };
+    });
+    if (smartWizardErrors.length) {
+      throw new Error('SmartWizard browser regression raised errors:\\n' + smartWizardErrors.join('\\n\\n'));
+    }
+    if (!smartWizardValidation.futureStepBlocked ||
+        !smartWizardValidation.requiredFirstBlocked ||
+        !smartWizardValidation.advancedToAccount ||
+        !smartWizardValidation.invalidEmailBlocked ||
+        !smartWizardValidation.passwordMismatchBlocked ||
+        !smartWizardValidation.advancedToDetails ||
+        !smartWizardValidation.advancedToFinal ||
+        !smartWizardValidation.finalRequiredBlocked ||
+        !smartWizardValidation.validFinishShowsMessage) {
+      throw new Error('SmartWizard validation regression failed: ' + JSON.stringify(smartWizardValidation));
+    }
+    await smartWizardPage.close();
+
     if (badLocalResponses.length) {
       throw new Error('Local asset requests failed: ' + JSON.stringify(badLocalResponses, null, 2));
     }
@@ -389,7 +501,7 @@ const { chromium } = require('playwright');
       result: 'passed',
       url: 'http://127.0.0.1:8080/index.php',
       metadata,
-      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation, wizardValidation, wizardTwoValidation },
+      interactions: { darkModeEnabled, lightModeRestored, formBuilderJQueryIsolation, wizardValidation, wizardTwoValidation, smartWizardValidation },
       localAssetFailures: badLocalResponses,
       knownDemoMissingAssets: knownMissingResponses,
       uncaughtJavaScriptErrors: errors
