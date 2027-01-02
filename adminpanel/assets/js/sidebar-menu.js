@@ -334,8 +334,11 @@ if ($(window).width() <= 1199) {
 // }
 
 // active link
-if($('.simplebar-wrapper .simplebar-content-wrapper') && $('#pageWrapper').hasClass('compact-wrapper')) {
-  $('.simplebar-wrapper .simplebar-content-wrapper').animate({
-      scrollTop: $('.simplebar-wrapper .simplebar-content-wrapper a.active').offset().top - 400
-  }, 1000);
+if($('.simplebar-wrapper .simplebar-content-wrapper').length && $('#pageWrapper').hasClass('compact-wrapper')) {
+  var $activeSidebarLink = $('.simplebar-wrapper .simplebar-content-wrapper a.active').first();
+  if ($activeSidebarLink.length) {
+    $('.simplebar-wrapper .simplebar-content-wrapper').animate({
+        scrollTop: $activeSidebarLink.offset().top - 400
+    }, 1000);
+  }
 }
