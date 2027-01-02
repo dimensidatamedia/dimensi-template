@@ -265,7 +265,7 @@ $(document).ready(function() {
     });
     $('#data-source-4').DataTable({
         "processing": true,
-        "serverSide": true,
+        "serverSide": false,
         "ajax": "../assets/json/server-side.json"
     } );
 
