@@ -46,7 +46,9 @@ function bar_progress(progress_line_object, direction) {
 		var d = Number(day.value);
 		var m = Number(month.value);
 		var y = Number(year.value);
-		var date = new Date(y, m - 1, d);
+		var date = new Date(0);
+		date.setFullYear(y, m - 1, d);
+		date.setHours(0, 0, 0, 0);
 		var validDate = Number.isInteger(d) && Number.isInteger(m) &&
 			Number.isInteger(y) && date.getFullYear() === y &&
 			date.getMonth() === m - 1 && date.getDate() === d;
@@ -104,6 +106,10 @@ function bar_progress(progress_line_object, direction) {
 	$wizard.find("fieldset").hide().first().show();
 	$wizard.find("input, select, textarea").on("input change", function () {
 		setInvalid(this, false);
+		if (this.id === "dd" || this.id === "mm" || this.id === "yyyy") {
+			var day = $wizard.find("#dd")[0];
+			if (day) day.setCustomValidity("");
+		}
 		if (this.id === "f1-password" || this.id === "f1-repeat-password") {
 			var repeat = $wizard.find("#f1-repeat-password")[0];
 			if (repeat && repeat.value && repeat.value === $wizard.find("#f1-password").val()) {
