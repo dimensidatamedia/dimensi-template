@@ -397,9 +397,9 @@ const { chromium } = require('playwright');
           <input id="wizard-last">
         </div>
         <div id="step-2">
-          <input id="wizard-email" type="email" required>
-          <input id="wizard-password" type="password" required>
-          <input id="wizard-confirm" type="password" required>
+          <input id="exampleFormControlInput1" type="email" required>
+          <input id="exampleInputPassword1" type="password" required>
+          <input id="exampleInputcPassword1" type="password" required>
         </div>
         <div id="step-3">
           <input id="wizard-birthday" type="date">
@@ -441,18 +441,18 @@ const { chromium } = require('playwright');
       click('Next');
       const advancedToAccount = activeStep() === '#step-2';
 
-      document.getElementById('wizard-email').value = 'invalid-email';
-      document.getElementById('wizard-password').value = 'secret';
-      document.getElementById('wizard-confirm').value = 'different';
+      document.getElementById('exampleFormControlInput1').value = 'invalid-email';
+      document.getElementById('exampleInputPassword1').value = 'secret';
+      document.getElementById('exampleInputcPassword1').value = 'different';
       click('Next');
       const invalidEmailBlocked = activeStep() === '#step-2' &&
-        document.getElementById('wizard-email').getAttribute('aria-invalid') === 'true';
-      document.getElementById('wizard-email').value = 'ada@example.com';
+        document.getElementById('exampleFormControlInput1').getAttribute('aria-invalid') === 'true';
+      document.getElementById('exampleFormControlInput1').value = 'ada@example.com';
       click('Next');
       const passwordMismatchBlocked = activeStep() === '#step-2' &&
-        document.getElementById('wizard-confirm').getAttribute('aria-invalid') === 'true';
-      document.getElementById('wizard-confirm').value = 'secret';
-      document.getElementById('wizard-confirm').dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('exampleInputcPassword1').getAttribute('aria-invalid') === 'true';
+      document.getElementById('exampleInputcPassword1').value = 'secret';
+      document.getElementById('exampleInputcPassword1').dispatchEvent(new Event('input', { bubbles: true }));
       click('Next');
       const advancedToDetails = activeStep() === '#step-3';
       click('Next');
