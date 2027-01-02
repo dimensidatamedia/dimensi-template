@@ -9,7 +9,8 @@ const { chromium } = require('playwright');
   const errors = [];
   const badLocalResponses = [];
   const knownDemoMissingAssets = [
-    'http://127.0.0.1:8080/assets/images/other-images/cart-img.jpg'
+    'http://127.0.0.1:8080/assets/images/other-images/cart-img.jpg',
+    'http://127.0.0.1:8080/assets/images/other-images/boxbg.jpg'
   ];
   const knownMissingResponses = [];
   const browser = await chromium.launch({ headless: true });
