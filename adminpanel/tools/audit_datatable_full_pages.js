@@ -47,6 +47,42 @@ const endpointChecks=endpointFiles.map(file=>{
  const sql=source.match(/'user'\s*=>\s*'([^']*)'[\s\S]*?'pass'\s*=>\s*'([^']*)'[\s\S]*?'db'\s*=>\s*'([^']*)'[\s\S]*?'host'\s*=>\s*'([^']*)'/);
  return {file,required,requiredExists:!!required&&fs.existsSync(path.join(root,'assets/ajax',required)),sqlFieldsEmpty:!!sql&&sql.slice(1).every(v=>v==='')};
 });
+// Static PUG table-shape audit: count direct th/td children for each row.
+const tableShapeChecks=[];
+for(const page of pages){
+ const lines=page.source.split(/\\r?\\n/);
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i];
+  if(!/^\\s*table(?:[#.\\s]|$)/.test(line))continue;
+  const indent=(line.match(/^\\s*/)||[''])[0].length;
+  const table={file:page.file,line:i+1,header:[],body:[],footer:[]};
+  let section='body';
+  for(let j=i+1;j<lines.length;j++){
+   const current=lines[j];
+   if(current.trim() && (current.match(/^\\s*/)||[''])[0].length<=indent)break;
+   const currentIndent=(current.match(/^\\s*/)||[''])[0].length;
+   const sectionMatch=current.match(/^\\s*(thead|tbody|tfoot)(?:\\s|$)/);
+   if(sectionMatch){section=sectionMatch[1]==='thead'?'header':sectionMatch[1]==='tfoot'?'footer':'body';continue;}
+   if(!/^\\s*tr(?:\\s|$)/.test(current))continue;
+   const rowIndent=currentIndent;let cells=0;
+   for(let k=j+1;k<lines.length;k++){
+    const cellLine=lines[k];
+    if(cellLine.trim() && (cellLine.match(/^\\s*/)||[''])[0].length<=rowIndent)break;
+    const cellIndent=(cellLine.match(/^\\s*/)||[''])[0].length;
+    if(cellIndent===rowIndent+2 && /^\\s*(?:th|td)(?:\\s|$)/.test(cellLine))cells++;
+   }
+   table[section].push({line:j+1,cells});
+  }
+  if(table.header.length||table.body.length||table.footer.length)tableShapeChecks.push(table);
+ }
+}
+const tableShapeFindings=[];
+for(const table of tableShapeChecks){
+ const expected=table.header[0]?.cells ?? table.footer[0]?.cells ?? table.body[0]?.cells;
+ const mismatches=[];
+ for(const section of ['header','body','footer'])for(const row of table[section])if(row.cells!==expected)mismatches.push(section+' row at line '+row.line+' has '+row.cells+' cells; expected '+expected);
+ if(mismatches.length)tableShapeFindings.push({file:table.file,line:table.line,expected,mismatches});
+}
 const out=[];
 out.push('# DataTables Full-Page Integration Audit','');
 out.push('## Scope','');
@@ -78,6 +114,11 @@ for(const item of ajax)out.push('- '+item.script+' -> '+item.url+': '+(item.exis
 out.push('');
 out.push('## JSON fixture validation','');
 for(const item of jsonChecks)out.push('- '+item.file+': '+(item.valid?'valid JSON; '+(item.rows===null?'no top-level data/aaData row array':item.rows+' data rows'):'INVALID JSON ('+item.error+')'));
+out.push('');
+out.push('## PUG table row-width consistency','');
+out.push('- Tables inspected: '+tableShapeChecks.length);
+out.push('- Tables with row-width differences: '+tableShapeFindings.length);
+for(const item of tableShapeFindings)out.push('- '+item.file+':'+item.line+' (expected '+item.expected+' cells): '+item.mismatches.join('; '));
 out.push('');
 out.push('## PHP server-side endpoint readiness','');
 for(const item of endpointChecks){
