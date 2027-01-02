@@ -51,7 +51,7 @@ out.push('# DataTables Column and Response Contract Audit', '');
 out.push('## Scope', '');
 out.push('- Four DataTables PUG example pages, the shared DataTables initializer, two PHP example endpoints, and the static server-side JSON fixture.');
 out.push('- Static source inspection only; no browser request or database connection was made.', '');
-out.push('## Server-side table: #data-source-4', '');
+out.push('## Client-side AJAX table: #data-source-4', '');
 out.push('- PUG header columns: ' + headerCount);
 out.push('- PUG footer columns: ' + footerCount);
 out.push('- JSON data rows: ' + rows.length);
@@ -69,12 +69,15 @@ for (const item of phpColumns) {
 }
 const expected = phpColumns.map(x => x.dbFields.length);
 if (new Set(expected).size > 1) out.push('- FINDING: PHP endpoint column counts differ.');
-if (headerCount && expected.some(n => n !== headerCount)) out.push('- FINDING: PHP endpoint field count does not match #data-source-4 PUG column count.');
+if (serverSideEnabled && headerCount && expected.some(n => n !== headerCount)) out.push('- FINDING: PHP endpoint field count does not match #data-source-4 PUG column count.');
+if (!serverSideEnabled) out.push('- NOTE: PHP endpoint contracts are separate server-side examples and are not compared with this client-side fixture.');
 out.push('', '## Other server-side selectors', '');
 for (const item of selectorChecks) out.push('- #' + item.id + ': ' + (item.present ? 'found in the four audited PUG pages' : 'not found in the four audited PUG pages; candidate stale or loaded for another page, not a confirmed runtime defect'));
 out.push('', '## Interpretation and limits', '');
 out.push('- Hiding a column with columnDefs.visible=false does not remove that column from the DataTables data contract.');
-out.push('- The PHP examples use six database fields, but they are not executable as checked in if their required SSP helper is absent or SQL connection values are blank.');
+out.push('- The PHP examples use six database fields. They remain separate server-side examples and are not invoked by #data-source-4 in client-side mode.');
+if (phpColumns.some(item => item.requires && !fs.existsSync(path.resolve(path.dirname(path.join(root, item.file)), item.requires)))) out.push('- LIMITATION: at least one PHP example requires an SSP helper that is not present at the referenced path.');
+if (phpColumns.some(item => /\$user\s*=\s*[\'\"]\s*[\'\"]|\$pass\s*=\s*[\'\"]\s*[\'\"]|\$db\s*=\s*[\'\"]\s*[\'\"]/.test(read(item.file)))) out.push('- LIMITATION: at least one PHP example has blank database connection configuration.');
 out.push('- This report audits source contracts; it does not test browser rendering or a live database connection.');
 const report = out.join('\n') + '\n';
 fs.writeFileSync('adminpanel-datatable-contract-audit-report.md', report, 'utf8');
