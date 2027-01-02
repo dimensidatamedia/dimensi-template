@@ -107,7 +107,73 @@ const { chromium } = require('playwright');
     if (!formBuilderJQueryIsolation.amdDomManipulation) {
       throw new Error('Form Builder AMD jQuery failed its DOM manipulation check');
     }
+
     await formBuilderPage.close();
+
+    // Regression: the simple wizard validates native constraints per step
+    // and completes through requestSubmit() so submit handlers are preserved.
+    const wizardPage = await browser.newPage();
+    const wizardErrors = [];
+    wizardPage.on('pageerror', error => wizardErrors.push(error.stack || error.message));
+    await wizardPage.setContent(`
+      <!doctype html><html><body>
+      <form id="regForm" action="#" method="POST">
+        <section class="tab">
+          <input id="wizard-required-first" required>
+          <input id="wizard-optional-email" type="email">
+        </section>
+        <section class="tab" style="display:none">
+          <input id="wizard-required-last" required>
+        </section>
+        <button id="prevBtn" type="button" onclick="nextPrev(-1)">Previous</button>
+        <button id="nextBtn" type="button" onclick="nextPrev(1)">Next</button>
+        <span class="step"></span><span class="step"></span>
+      </form>
+      <script>
+        document.getElementById('regForm').addEventListener('submit', function (event) {
+          event.preventDefault();
+          window.wizardSubmitObserved = true;
+        });
+      <\\/script>
+      <script src="http://127.0.0.1:8080/assets/js/form-wizard/form-wizard.js"><\\/script>
+      </body></html>`, { waitUntil: 'load', timeout: 15000 });
+
+    const wizardValidation = await wizardPage.evaluate(() => {
+      nextPrev(1);
+      const requiredBlocked = currentTab === 0 &&
+        document.getElementById('wizard-required-first').classList.contains('invalid');
+      document.getElementById('wizard-required-first').value = 'Ada';
+      document.getElementById('wizard-optional-email').value = 'not-an-email';
+      nextPrev(1);
+      const invalidEmailBlocked = currentTab === 0 &&
+        document.getElementById('wizard-optional-email').classList.contains('invalid');
+      document.getElementById('wizard-optional-email').value = '';
+      nextPrev(1);
+      const advancedToSecondStep = currentTab === 1;
+      nextPrev(1);
+      const finalRequiredBlocked = currentTab === 1 &&
+        document.getElementById('wizard-required-last').classList.contains('invalid');
+      document.getElementById('wizard-required-last').value = 'Lovelace';
+      nextPrev(1);
+      return {
+        requiredBlocked,
+        invalidEmailBlocked,
+        advancedToSecondStep,
+        finalRequiredBlocked,
+        submitEventObserved: window.wizardSubmitObserved === true
+      };
+    });
+    if (wizardErrors.length) {
+      throw new Error('Form Wizard browser regression raised errors:\\n' + wizardErrors.join('\\n\\n'));
+    }
+    if (!wizardValidation.requiredBlocked ||
+        !wizardValidation.invalidEmailBlocked ||
+        !wizardValidation.advancedToSecondStep ||
+        !wizardValidation.finalRequiredBlocked ||
+        !wizardValidation.submitEventObserved) {
+      throw new Error('Form Wizard validation regression failed: ' + JSON.stringify(wizardValidation));
+    }
+    await wizardPage.close();
 
     if (badLocalResponses.length) {
       throw new Error('Local asset requests failed: ' + JSON.stringify(badLocalResponses, null, 2));
